@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anleitung StV-App · Testphase</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#F7F6F2;--card:#fff;--line:#E4E2DA;--line2:#D3D1C7;--tx:#1F1E1C;--tx2:#5F5E5A;--tx3:#888780;
+--stv:#0F6E56;--stv-bg:#E1F5EE;--lei:#534AB7;--lei-bg:#EEEDFE;--adm:#993C1D;--adm-bg:#FAECE7;--ok-bg:#EAF3DE;--ok:#27500A;--warn-bg:#FAEEDA;--warn:#633806;--err-bg:#FCEBEB;--err:#791F1F;
+--acc:var(--stv);--acc-bg:var(--stv-bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+body{background:var(--bg);color:var(--tx);font-size:17px;line-height:1.5}
+body.lei{--acc:var(--lei);--acc-bg:var(--lei-bg)}body.adm{--acc:var(--adm);--acc-bg:var(--adm-bg)}
+.wrap{max-width:1060px;margin:0 auto;padding:22px 18px 60px}
+h1{font-size:26px;line-height:1.2}h2{font-size:21px;line-height:1.25;margin-bottom:6px}
+.sub{color:var(--tx2);font-size:15px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.tabs button,.os button,.ctl button{font:inherit;font-size:16px;border:1.5px solid var(--line2);background:#fff;color:var(--tx);border-radius:999px;padding:9px 16px;cursor:pointer}
+.tabs button.on{color:#fff;border-color:transparent}
+.tabs button[data-r=stv].on{background:var(--stv)}.tabs button[data-r=lei].on{background:var(--lei)}.tabs button[data-r=adm].on{background:var(--adm)}
+.os{display:flex;gap:6px;margin-bottom:14px}.os button{font-size:14px;padding:6px 13px}.os button.on{background:var(--tx);color:#fff;border-color:var(--tx)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:26px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px}
+body.adm .stage{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+@media(max-width:760px){.stage,body.adm .stage{grid-template-columns:1fr}.dev-col{order:2}}
+.dev-col{display:flex;justify-content:center}
+.nr{display:inline-block;background:var(--acc-bg);color:var(--acc);font-weight:700;border-radius:999px;padding:2px 12px;font-size:14px;margin-bottom:8px}
+.txt p{margin:8px 0}.txt ul{margin:8px 0 8px 22px}.txt li{margin:3px 0}
+.tip{background:var(--acc-bg);border-radius:10px;padding:10px 13px;font-size:15px;margin-top:12px}
+.warnbox{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 13px;font-size:15px;margin-top:12px}
+.ctl{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap;align-items:center}
+.ctl button.pri{background:var(--acc);color:#fff;border-color:transparent}
+.ctl button:disabled{opacity:.4;cursor:default}
+.dots{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.dots button{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line2);background:#fff;font-size:13px;cursor:pointer;color:var(--tx2)}
+.dots button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.fbar{display:flex;gap:5px;justify-content:center;margin-top:10px}.fbar i{width:7px;height:7px;border-radius:50%;background:var(--line2)}.fbar i.on{background:var(--acc)}
+/* ---------- Handy ---------- */
+.phone{width:292px;height:600px;border-radius:44px;background:#1d1d1f;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);position:relative;flex:none}
+.phone.android{border-radius:30px}
+.screen{width:100%;height:100%;border-radius:33px;background:#F7F6F2;overflow:hidden;position:relative;font-size:12.5px;line-height:1.35}
+.android .screen{border-radius:20px}
+.notch{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:86px;height:24px;background:#000;border-radius:14px;z-index:5}
+.android .notch{width:12px;height:12px;top:9px;border-radius:50%}
+.sb{height:40px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 24px 4px;font-size:12px;font-weight:600}
+/* Laptop */
+.laptop{width:100%;max-width:600px}
+.lid{background:#1d1d1f;border-radius:14px 14px 0 0;padding:10px 10px 0}
+.lscreen{background:#F7F6F2;height:400px;overflow:hidden;position:relative;font-size:12px;line-height:1.35;border-radius:4px 4px 0 0}
+.base{height:14px;background:#c9c8c2;border-radius:0 0 12px 12px;margin:0 -16px}
+.bbar{background:#ECEAE3;padding:6px 8px;display:flex;gap:6px;align-items:center;border-bottom:1px solid var(--line2)}
+.bbar .u{flex:1;background:#fff;border-radius:6px;padding:4px 10px;color:var(--tx2);font-size:11.5px;white-space:nowrap;overflow:hidden}
+.bbar i{width:9px;height:9px;border-radius:50%;background:#d0cec6}
+/* App-Nachbau */
+.app{padding:8px 13px}
+.app h3{font-size:17px;margin:2px 0 1px}.app .s{color:var(--tx2);font-size:11px}
+.app .hd{display:flex;justify-content:space-between;align-items:flex-start;margin:6px 0 10px}
+.role{font-size:10px;font-weight:650;background:var(--acc-bg);color:var(--acc);border-radius:999px;padding:3px 8px;white-space:nowrap}
+.b{display:block;width:100%;text-align:center;border:1.5px solid var(--line2);background:#fff;border-radius:9px;padding:8px;margin:6px 0;font-weight:600;font-size:12.5px}
+.b.p{background:var(--acc);border-color:var(--acc);color:#fff}.b.d{background:#2C2C2A;border-color:#2C2C2A;color:#fff}
+.b.sm{display:inline-block;width:auto;padding:4px 9px;font-size:11px;margin:2px}
+.c{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin:6px 0}
+.l{font-size:10.5px;color:var(--tx2);margin:6px 0 2px}
+.in{background:#fff;border:1.5px solid var(--line2);border-radius:8px;padding:6px 8px;min-height:28px;font-size:12.5px}
+.row{display:flex;gap:6px}.row>*{flex:1}
+.it{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:6px 0;font-size:11.5px}.it:last-child{border:0}
+.bd{font-size:10px;border-radius:999px;padding:2px 7px;font-weight:600;white-space:nowrap}
+.bd.ok{background:var(--ok-bg);color:var(--ok)}.bd.wa{background:var(--warn-bg);color:var(--warn)}.bd.er{background:var(--err-bg);color:var(--err)}
+.okb{background:var(--ok-bg);color:var(--ok);border-radius:9px;padding:8px 10px;margin:6px 0;font-size:12px}
+.code{font-family:ui-monospace,Menlo,monospace;font-weight:700;letter-spacing:1px;text-align:center;font-size:13px;margin:4px 0}
+.qr{width:120px;height:120px;margin:6px auto;background-color:#fff;background-image:linear-gradient(90deg,#000 50%,transparent 0),linear-gradient(#000 50%,transparent 0);background-size:12px 12px;position:relative;border:6px solid #fff;outline:1px solid var(--line)}
+.qr:before,.qr:after,.qr i{content:"";position:absolute;width:32px;height:32px;border:7px solid #000;background:#fff;box-shadow:inset 0 0 0 5px #fff,inset 0 0 0 12px #000}
+.qr:before{top:0;left:0}.qr:after{top:0;right:0}.qr i{bottom:0;left:0}
+.qr.big{width:150px;height:150px}
+.center{text-align:center}
+/* iOS / Android Elemente */
+.page{position:absolute;inset:40px 0 0 0;overflow:hidden}
+.ios-bar{position:absolute;left:0;right:0;bottom:0;background:rgba(248,248,248,.96);border-top:1px solid #ddd;padding:6px 14px 18px}
+.ios-url{background:#e9e9eb;border-radius:10px;padding:6px 10px;text-align:center;font-size:12px;margin-bottom:6px}
+.ios-ic{display:flex;justify-content:space-between;color:#0a84ff;font-size:18px;padding:0 6px}
+.ios-ic span{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px}
+.and-bar{display:flex;gap:6px;align-items:center;padding:6px 8px;background:#fff;border-bottom:1px solid #e3e3e3}
+.and-url{flex:1;background:#f1f3f4;border-radius:999px;padding:6px 12px;font-size:11.5px;color:#333;white-space:nowrap;overflow:hidden}
+.dots3{width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:#444}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#f2f2f7;border-radius:14px 14px 0 0;padding:10px 10px 22px;box-shadow:0 -4px 20px rgba(0,0,0,.15);animation:up .45s ease-out}
+.sheet .grp{background:#fff;border-radius:10px;margin:8px 0}
+.sheet .opt{display:flex;justify-content:space-between;padding:9px 12px;border-bottom:1px solid #e5e5ea;font-size:12.5px}.sheet .opt:last-child{border:0}
+.menu{position:absolute;top:44px;right:6px;width:200px;background:#fff;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.22);padding:4px 0;animation:fade .3s}
+.menu div{padding:9px 14px;font-size:12px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.32);animation:fade .3s}
+.dlg{position:absolute;left:16px;right:16px;top:150px;background:#fff;border-radius:16px;padding:16px;animation:fade .3s;font-size:12.5px}
+.dlg .acts{display:flex;justify-content:flex-end;gap:18px;margin-top:14px;font-weight:600;color:#1a73e8}
+.ios-add{position:absolute;inset:0;background:#f2f2f7;animation:up .4s ease-out}
+.ios-add .tb{display:flex;justify-content:space-between;padding:50px 14px 10px;font-size:13px}
+.ios-add .tb b{color:#0a84ff}
+.home{position:absolute;inset:0;background:linear-gradient(160deg,#5b8db8,#2e5a7d);padding:56px 16px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px}
+.ap{display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff;font-size:9.5px}
+.ap i{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.35);display:block}
+.android .ap i{border-radius:50%}
+.ap.new i{background:var(--acc);display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-weight:800;font-size:13px;animation:pop .6s ease-out}
+.cam{position:absolute;inset:40px 0 0 0;background:#2b2b2b;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff}
+.cam .frame{width:170px;height:170px;border:3px solid #fff;border-radius:14px;display:flex;align-items:center;justify-content:center;position:relative}
+.cam .frame:after{content:"";position:absolute;left:8px;right:8px;height:2px;background:#4ade80;top:10%;animation:scan 1.4s ease-in-out infinite alternate}
+.mail{padding:8px 13px}.mail .m{background:#fff;border-radius:10px;padding:10px;border:1px solid var(--line)}
+.lk{color:#0a84ff;text-decoration:underline;word-break:break-all}
+/* Finger */
+.finger{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:rgba(255,200,0,.55);border:2px solid rgba(200,140,0,.9);pointer-events:none;z-index:20;display:none}
+.finger.go{display:block;animation:tap 1.1s ease-out .35s both}
+.hl{box-shadow:0 0 0 3px rgba(255,190,0,.85)!important;border-radius:9px;transition:box-shadow .3s}
+.typing:after{content:"|";animation:blink .8s steps(1) infinite;color:var(--acc)}
+@keyframes tap{0%{transform:scale(1.8);opacity:0}40%{transform:scale(1);opacity:1}60%{transform:scale(.8)}100%{transform:scale(1.3);opacity:0}}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes scan{to{top:88%}}
+@keyframes blink{50%{opacity:0}}
+.intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:18px}
+.intro div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px}
+.intro b{display:block;margin-bottom:3px}
+.all{margin-top:26px}.all h2{margin-top:22px}.all ol{margin-left:22px}.all li{margin:6px 0}
+.no-print{}
+@media print{.no-print,.stage,.tabs,.os{display:none!important}.all{display:block!important}body{background:#fff}.wrap{padding:0}}
+.all{display:none}
+</style></head>
+<body>
+<div class="wrap">
+<div class="top"><div><h1>Anleitung StV-App</h1><div class="sub">Testphase · Schulergänzende Betreuung · Schritt für Schritt</div></div>
+<div class="ctl no-print" style="margin:0"><button id="pr">Drucken / PDF</button></div></div>
+
+<div class="intro no-print">
+<div><b>Daten bleiben auf dem Gerät</b>Es gibt keinen Datenserver. Alles wird nur im Browser des jeweiligen Geräts gespeichert.</div>
+<div><b>Immer über das App-Symbol öffnen</b>Die App zuerst auf den Home-Bildschirm legen und danach nur noch dort öffnen. Sonst sind die Daten nicht da.</div>
+<div><b>Nur Testdaten</b>Während der Testphase keine echten Namen und Personalnummern eingeben.</div>
+</div>
+
+<div class="tabs no-print" id="tabs">
+<button data-r="stv">Stellvertretung</button><button data-r="lei">Leitung (Betreuungshandy)</button><button data-r="adm">Administration (Büro-PC)</button></div>
+<div class="os no-print" id="os"><button data-o="ios">iPhone</button><button data-o="android">Android</button></div>
+
+<div class="stage" id="stage">
+  <div class="dev-col" id="dev"></div>
+  <div class="txt">
+    <span class="nr" id="nr"></span>
+    <h2 id="tt"></h2>
+    <div id="tx"></div>
+    <div class="ctl"><button id="prev">‹ Zurück</button><button class="pri" id="next">Weiter ›</button><button id="play">↻ Animation wiederholen</button></div>
+    <div class="dots" id="dots"></div>
+  </div>
+</div>
+<div class="all" id="all"></div>
+</div>
+
+<script>
+const BASE = 'https://sashimi82.github.io/stv-test/';
+const ST = { role: 'stv', os: /android/i.test(navigator.userAgent) ? 'android' : 'ios', step: 0, frame: 0 };
+let timer = null;
+
+/* ---------- Bausteine für die Bildschirme ---------- */
+const shareIc = '<svg width="18" height="20" viewBox="0 0 18 20" fill="none" stroke="#0a84ff" stroke-width="1.8"><path d="M9 13V2M5 5.5 9 1.5l4 4"/><path d="M5 8H3v10h12V8h-2"/></svg>';
+const appHead = (t, s, role) => `<div class="hd"><div><h3>${t}</h3><div class="s">${s}</div></div><span class="role">${role}</span></div>`;
+const iosBrowser = (url, body, extra = '') => `<div class="page"><div style="padding-bottom:90px">${body}</div><div class="ios-bar"><div class="ios-url">${url}</div><div class="ios-ic"><span>‹</span><span>›</span><span id="share">${shareIc}</span><span>⧉</span><span>⋯</span></div></div>${extra}</div>`;
+const andBrowser = (url, body, extra = '') => `<div class="page"><div class="and-bar"><span>⌂</span><div class="and-url">${url}</div><span class="dots3" id="menu">⋮</span></div>${body}${extra}</div>`;
+const browser = (os, url, body, extra) => (os === 'ios' ? iosBrowser : andBrowser)(url.replace('https://', ''), body, extra);
+const homeScreen = (os, label, mark) => `<div class="home"><div class="grid">${['Mail', 'Kalender', 'Fotos', 'Kamera', 'Karten', 'Wetter', 'Notizen', os === 'ios' ? 'Safari' : 'Chrome'].map(n => `<div class="ap"><i></i>${n}</div>`).join('')}<div class="ap new" id="icon"><i>${mark}</i>${label}</div></div></div>`;
+const mailScreen = (link, text) => `<div class="page mail"><div style="font-weight:700;font-size:15px;margin:6px 0 8px">Posteingang</div><div class="m"><b>Administration StV</b><div class="s" style="color:var(--tx2);font-size:11px">Testphase StV-App</div><p style="margin-top:8px">Guten Tag<br><br>${text}</p><p style="margin-top:6px"><span class="lk" id="link">${link}</span></p></div></div>`;
+
+/** Installation auf dem Home-Bildschirm: gleiche Abfolge für StV und Leitung */
+function installFrames(os, url, label, mark, pageBody) {
+  if (os === 'ios') return [
+    { h: browser(os, url, pageBody), tap: '#share', cap: 'Unten auf das Teilen-Symbol tippen.' },
+    { h: browser(os, url, pageBody, `<div class="sheet"><div style="font-weight:600;padding:2px 4px">${url.replace('https://', '')}</div><div class="grp"><div class="opt">Kopieren<span>⧉</span></div><div class="opt">Zur Leseliste hinzufügen<span>∞</span></div><div class="opt" id="add">Zum Home-Bildschirm<span>⊞</span></div><div class="opt">Lesezeichen hinzufügen<span>☆</span></div></div></div>`), tap: '#add', cap: '«Zum Home-Bildschirm» wählen. Falls nicht sichtbar: in der Liste nach unten wischen.' },
+    { h: browser(os, url, pageBody, `<div class="ios-add"><div class="tb"><span style="color:#0a84ff">Abbrechen</span><span style="font-weight:600">Zum Home-Bildschirm</span><b id="ok">Hinzufügen</b></div><div style="background:#fff;margin:0 12px;border-radius:10px;padding:12px;display:flex;gap:10px;align-items:center"><div class="ap new" style="color:var(--tx)"><i>${mark}</i></div><div><div class="in" style="border:0;padding:0">${label}</div><div class="s" style="color:var(--tx3)">${url.replace('https://', '')}</div></div></div></div>`), tap: '#ok', cap: 'Oben rechts auf «Hinzufügen» tippen.' },
+    { h: homeScreen(os, label, mark), tap: '#icon', cap: 'Das neue Symbol ist auf dem Home-Bildschirm. Ab jetzt die App nur noch hier öffnen.' },
+  ];
+  return [
+    { h: browser(os, url, pageBody), tap: '#menu', cap: 'Oben rechts auf die drei Punkte ⋮ tippen.' },
+    { h: browser(os, url, pageBody, `<div class="menu"><div>Neuer Tab</div><div>Verlauf</div><div>Lesezeichen</div><div id="add" style="font-weight:600">Zum Startbildschirm hinzufügen</div><div>Einstellungen</div></div>`), tap: '#add', cap: '«Zum Startbildschirm hinzufügen» (oder «App installieren») wählen.' },
+    { h: browser(os, url, pageBody, `<div class="dim"></div><div class="dlg"><b style="font-size:14px">Zum Startbildschirm hinzufügen</b><div style="display:flex;gap:10px;align-items:center;margin-top:12px"><div class="ap new"><i>${mark}</i></div><div class="in" style="flex:1">${label}</div></div><div class="acts"><span>Abbrechen</span><span id="ok">Hinzufügen</span></div></div>`), tap: '#ok', cap: '«Hinzufügen» tippen. Falls gefragt: nochmals «Hinzufügen» bzw. «Automatisch hinzufügen».' },
+    { h: homeScreen(os, label, mark), tap: '#icon', cap: 'Das neue Symbol ist auf dem Startbildschirm. Ab jetzt die App nur noch hier öffnen.' },
+  ];
+}
+const camera = (txt, inner = '<div class="qr" style="transform:scale(.9)"><i></i></div>') => `<div class="cam"><div class="frame">${inner}</div><div style="margin-top:16px;font-size:12px">${txt}</div></div>`;
+const sb = os => `<div class="sb"><span>9:41</span><span>${os === 'ios' ? '' : '▾ ▴ ▮'}</span></div>`;
+
+/* ---------- Bildschirme der App ---------- */
+const S = {
+  stvWelcome: `<div class="app">${appHead('Willkommen', 'Stellvertretung', 'Stellvertretung')}<div class="c"><b>Mein Profil</b><div class="l">Vorname und Name</div><div class="in" data-type="Lea Muster"></div><div class="l">Personalnummer (6 Ziffern)</div><div class="in" data-type="123456"></div><div class="s" style="font-size:10.5px;color:var(--tx2);margin-top:4px">🔒 Wird nur auf diesem Handy gespeichert.</div><div class="b p" id="save">Speichern</div></div></div>`,
+  stvHome: (list = '') => `<div class="app">${appHead('Mein Sammelblatt', 'Lea Muster · 123456', 'Stellvertretung')}<div class="c">${list || '<div class="s">Noch keine Einsätze auf diesem Blatt.</div>'}</div><div class="b p" id="neu">＋ Neuer Einsatz</div><div class="b" id="scanq">Quittung scannen</div><div class="b d" id="send">Abrechnung senden</div></div>`,
+  stvForm: `<div class="app">${appHead('Neuer Einsatz', '', 'Stellvertretung')}<div class="c"><div class="l">Datum</div><div class="in">Mi 3.12.2026</div><div class="l">Standort</div><div class="in">Test-Betreuung 1 ▾</div><div class="l">Funktion</div><div class="in">FABE ▾</div><div class="row"><div><div class="l">Von</div><div class="in">11:30</div></div><div><div class="l">Bis</div><div class="in">14:00</div></div></div><div class="l">Mittagessen konsumiert</div><div class="row"><div class="b sm p" style="flex:1">Ja</div><div class="b sm" style="flex:1">Nein</div></div><div class="b p" id="save">Speichern</div></div></div>`,
+  stvQR: `<div class="app">${appHead('Visum holen', '', 'Stellvertretung')}<div class="c" style="font-size:11px">Mi 3.12.2026 · Test-Betreuung 1 · FABE · 11:30–14:00</div><div class="c center"><div class="s">Zeige diesen QR-Code der Leitung</div><div class="qr big"><i></i></div><div class="s">oder Code abtippen lassen</div><div class="code">7Q2K-1BPC-0Y0G-6XW4</div></div><div class="b p" id="sq">Quittung scannen</div><div class="b" id="tq">Quittung eintippen</div></div>`,
+  stvVis: `<div class="app">${appHead('Einsatz', '', 'Stellvertretung')}<div class="c" style="font-size:11px">Mi 3.12.2026 · Test-Betreuung 1 · FABE · 11:30–14:00</div><div class="okb">✓ Visiert von <b>Marco Leitung</b> am 3.12.2026 14:05 · Quittung <b>K4TX</b></div><div class="b" id="back">Zum Sammelblatt</div></div>`,
+  stvSend: `<div class="app">${appHead('Mein Sammelblatt', 'Lea Muster · 123456', 'Stellvertretung')}<div class="sheet" style="background:#fff"><b style="font-size:14px">Abrechnung senden</b><div class="it"><span>Zeitraum</span><span>1.12. – 31.12.2026</span></div><div class="it"><span>Einsätze</span><span>8</span></div><div class="it"><span>Stunden</span><span>21.5</span></div><div class="s" style="font-size:10.5px;margin:6px 0">Die Datei wird verschlüsselt; nur die Administration kann sie öffnen.</div><div class="b p" id="go">Datei erstellen und senden</div></div></div>`,
+  shareMail: os => `<div class="app">${appHead('Mein Sammelblatt', '', 'Stellvertretung')}</div><div class="sheet"><div style="font-weight:600;padding:2px 4px">stv_123456_….json</div><div style="display:flex;gap:14px;padding:10px 4px">${['Mail', 'Nachrichten', 'Teams', 'Mehr'].map((n, i) => `<div class="ap" style="color:var(--tx)" ${i ? '' : 'id="mailapp"'}><i style="background:${i ? '#ddd' : '#0a84ff'}"></i>${n}</div>`).join('')}</div></div>`,
+  mailCompose: `<div class="page mail"><div style="display:flex;justify-content:space-between;margin:4px 0 10px"><span style="color:#0a84ff">Abbrechen</span><b>Neue E-Mail</b><span id="sendm" style="color:#fff;background:#0a84ff;border-radius:50%;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center">↑</span></div><div class="m"><div class="it"><span>An:</span><span>stv-admin@example.ch</span></div><div class="it"><span>Betreff:</span><span>Abrechnung Stellvertretung</span></div><div style="margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:8px">📎 stv_123456_2026-12-01_bis_2026-12-31.json</div></div></div>`,
+  stvNewSheet: `<div class="app">${appHead('Mein Sammelblatt', 'Lea Muster · 123456', 'Stellvertretung')}<div class="sheet" style="background:#fff"><div class="okb">Hast du die Mail mit der Datei verschickt?</div><div class="b d" id="nb">Ja, neues Blatt beginnen</div></div></div>`,
+  leiSetup: `<div class="app">${appHead('Betreuungshandy einrichten', 'Leitungsmodus', 'Leitung')}<div class="c" style="font-size:11.5px">Die Administration gibt für jede Betreuung einen <b>Einrichtungs-QR-Code</b> mit dem Standort-Schlüssel ab.</div><div class="b p" id="scan">Einrichtungs-QR-Code scannen</div><div class="l">oder Einrichtungs-Code einfügen</div><div class="in" style="color:var(--tx3)">LS1:…</div></div>`,
+  leiPin: `<div class="app">${appHead('Stamm-PIN festlegen', 'Test-Betreuung 1', 'Leitung')}<div class="c"><div class="s" style="font-size:11px">4 Ziffern. Die Stamm-PIN kennt nur das Leitungsteam dieser Betreuung.</div><div class="l">Stamm-PIN</div><div class="in" data-type="••••"></div><div class="l">Stamm-PIN wiederholen</div><div class="in" data-type="••••"></div><div class="b p" id="save">Speichern</div></div></div>`,
+  leiLock: `<div class="app">${appHead('Gesperrt', 'Test-Betreuung 1', 'Leitung')}<div class="c center"><div class="s">PIN eingeben</div><div class="in" style="font-size:20px;letter-spacing:6px" data-type="••••"></div><div class="b p" id="unl">Entsperren</div></div><div class="s" style="font-size:10.5px">Nach 5 Minuten ohne Bedienung sperrt sich die App von selbst.</div></div>`,
+  leiHome: (list = '') => `<div class="app">${appHead('Visum erteilen', 'Test-Betreuung 1', 'Leitung')}<div class="b p" id="sc" style="padding:12px">QR-Code der Stellvertretung scannen</div><div class="b" id="tp">Code eintippen</div><div class="c"><b>Erteilte Visa</b>${list || '<div class="it"><span>Mi 3.12. · 123456 · FABE</span><span class="bd ok">visiert</span></div><div class="it"><span>Di 2.12. · 234567 · BM</span><span class="bd ok">visiert</span></div>'}</div><div class="b d" id="ex">Visa exportieren (2 neu)</div></div>`,
+  leiCheck: `<div class="app">${appHead('Einsatz prüfen', 'Test-Betreuung 1', 'Leitung')}<div class="c"><div class="it"><span>Personalnummer</span><b>123456</b></div><div class="it"><span>Datum</span><b>Mi 3.12.2026</b></div><div class="it"><span>Zeit</span><b>11:30–14:00</b></div><div class="it"><span>Funktion</span><b>FABE</b></div><div class="it"><span>Mittagessen</span><b>ja</b></div></div><div class="l">Dein Name</div><div class="in" data-type="Marco Leitung"></div><div class="b p" id="vis">Visieren</div><div class="b" id="no">Stimmt nicht</div></div>`,
+  leiQuitt: `<div class="app">${appHead('Quittung', 'Test-Betreuung 1', 'Leitung')}<div class="c center"><div style="font-size:22px;color:#3B6D11">✓</div><b>Visum gespeichert</b><div class="s">Die Stellvertretung scannt jetzt diesen QR-Code</div><div class="qr"><i></i></div><div class="s">oder Quittung zum Abtippen</div><div class="code" style="font-size:20px;letter-spacing:5px">K4TX</div></div><div class="b p" id="fertig">Fertig</div></div>`,
+  leiVisum: `<div class="app">${appHead('Visum', 'Test-Betreuung 1', 'Leitung')}<div class="c"><div class="it"><span>Personalnummer</span><b>123456</b></div><div class="it"><span>Datum</span><b>Mi 3.12.2026</b></div><div class="it"><span>Visiert von</span><b>Marco Leitung</b></div></div><div class="b" id="q">Quittung nochmals zeigen</div><div class="b" id="st" style="color:var(--err);border-color:#e7b9b9">Visum stornieren</div></div>`,
+  leiStorno: `<div class="app">${appHead('Visum', 'Test-Betreuung 1', 'Leitung')}</div><div class="sheet" style="background:#fff"><b style="font-size:14px">Storno-Code</b><div class="s" style="font-size:11px;margin:4px 0">Bitte diesen Code der Administration durchgeben (Telefon oder Mail).</div><div class="code" style="font-size:14px;margin:10px 0">AHJE-1BPJ-1A0G-4XDB-BCND-86SF</div><div class="b p" id="cs">Code kopieren</div></div>`,
+  leiFerien: `<div class="app">${appHead('Ferien-PIN', 'Test-Betreuung 1', 'Leitung')}<div class="c"><b>Ferien-PIN erstellen</b><div class="s" style="font-size:11px;margin:4px 0">Für das Ferienteam. Gilt nur im gewählten Zeitraum, kann nur visieren und exportieren.</div><div class="row"><div><div class="l">Gültig ab</div><div class="in">6.4.2027</div></div><div><div class="l">Gültig bis</div><div class="in">17.4.2027</div></div></div><div class="l">Ferien-PIN (4 Ziffern)</div><div class="in" data-type="4711"></div><div class="b p" id="fs">Ferien-PIN speichern</div></div></div>`,
+};
+const visItem = '<div class="it"><span>Mi 3.12. · Test-Betreuung 1 · 11:30–14:00</span><span class="bd wa">offen</span></div>';
+const visItemOk = '<div class="it"><span>Mi 3.12. · Test-Betreuung 1 · 11:30–14:00</span><span class="bd ok">visiert</span></div>';
+
+/* Admin (Browser am PC) */
+const admTabs = on => `<div style="display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 8px">${['Prüfung', 'Visa-Archiv', 'Stammdaten', 'Standorte und Schlüssel', 'Sicherung'].map(t => `<span class="b sm" ${t === on ? 'style="background:var(--adm);color:#fff;border-color:var(--adm)"' : ''} id="t-${t.split(' ')[0]}">${t}</span>`).join('')}</div>`;
+const admWin = (body, extra = '') => `<div class="bbar"><i></i><i></i><i></i><div class="u">sashimi82.github.io/stv-test/admin.html</div></div><div class="app" style="padding:6px 14px">${appHead('Prüfung Stellvertretung', 'Administration · alle Daten bleiben in diesem Browser', 'Administration')}${body}</div>${extra}`;
+const A = {
+  start: admWin(admTabs('Prüfung') + `<div class="c" style="border:2px dashed #c98a72;background:#fdf3ef;text-align:center;padding:22px">Dateien hierher ziehen oder <u>auswählen</u></div>`),
+  keys: (extra = '') => admWin(admTabs('Standorte') + `<div class="c"><b>Verschlüsselung der StV-Abrechnungen</b><div class="s" style="font-size:11px;margin:3px 0">Einmalig: Schlüsselpaar erzeugen. Der öffentliche Teil kommt in die App.</div><span class="b sm" id="kp">Neues Schlüsselpaar erzeugen</span> <span class="b sm" id="pub">Öffentlichen Schlüssel zeigen</span></div><div class="c"><b>Standorte und Schlüssel</b><div class="it"><span>Test-Betreuung 1</span><span><span class="b sm" id="k1">Schlüssel erzeugen</span><span class="b sm" id="qr1">Einrichtungs-QR zeigen</span></span></div><div class="it"><span>Test-Betreuung 2</span><span><span class="b sm">Schlüssel erzeugen</span><span class="b sm">Einrichtungs-QR zeigen</span></span></div></div>`, extra),
+  setupQR: admWin(admTabs('Standorte'), `<div class="dim"></div><div class="dlg" style="top:40px;left:120px;right:120px;text-align:center"><b>Einrichtung Test-Betreuung 1</b><div class="qr big"><i></i></div><div class="s" style="font-size:10.5px">Mit dem Betreuungshandy scannen («Einrichtungs-QR-Code scannen»).</div></div>`),
+  backup: admWin(admTabs('Sicherung') + `<div class="c"><b>Sicherung</b><div class="s" style="font-size:11px;margin:4px 0">Enthält alle Schlüssel und das Visa-Archiv. Sicher ablegen und nicht per Mail verschicken.</div><span class="b sm p" id="bs">Sicherung speichern</span> <span class="b sm" id="bl">Sicherung laden</span></div>`),
+  drop: admWin(admTabs('Prüfung') + `<div class="c" style="border:2px dashed #c98a72;background:#fdf3ef;text-align:center;padding:22px" id="drop">Dateien hierher ziehen oder <u>auswählen</u><div class="s" style="font-size:10.5px">StV-Dateien (stv_…json) und Leitungs-Dateien (visa_…json)</div></div>`, `<div id="fileicon" style="position:absolute;left:62%;top:58%;background:#fff;border:1px solid var(--line2);border-radius:6px;padding:6px 8px;font-size:10.5px;box-shadow:0 3px 10px rgba(0,0,0,.15);animation:drag 1.6s ease-in-out both">📄 stv_123456_….json</div><style>@keyframes drag{from{left:70%;top:85%}to{left:38%;top:52%}}</style>`),
+  result: admWin(admTabs('Prüfung') + `<div class="c"><b>Ergebnis</b> <span class="s" style="font-size:10.5px">3 in Ordnung · 1 zu prüfen · 1 ohne gültiges Visum</span>
+    <div class="it"><span>Lea Muster · 3.12.2026 · 11:30–14:00</span><span><span class="bd ok">✓ stimmt</span> <span class="s" style="font-size:10px">Nachweis: nur Quittung</span></span></div>
+    <div class="it"><span>Lea Muster · 5.12.2026 · 07:00–09:00</span><span><span class="bd ok">✓ stimmt</span> <span class="s" style="font-size:10px">Kurzquittung (eingetippt)</span></span></div>
+    <div class="it"><span>Tim Test · 4.12.2026 · 12:00–14:00</span><span><span class="bd ok">✓ stimmt</span> <span class="s" style="font-size:10px">Quittung + Leitungs-Datei</span></span></div>
+    <div class="it"><span>Tim Test · 8.12.2026 · 12:00–15:00</span><span><span class="bd wa">⚠ Abweichung</span> <span class="b sm" id="det">Details</span></span></div>
+    <div class="it"><span>Tim Test · 9.12.2026 · 12:00–14:00</span><span class="bd er">✗ kein Visum</span></div></div>
+    <span class="b sm p" id="abr">3 ausgewählte abrechnen (7.5 Std.) → Excel</span>`),
+  storno: admWin(`<div class="c" style="font-size:11px">… Ergebnis …</div><div class="s" style="font-size:11px;margin-top:10px">▼ Storno-Code einer Leitung eintragen (selten nötig)</div><div class="row" style="margin-top:6px"><div class="in" style="flex:3" data-type="AHJE-1BPJ-1A0G-4XDB-BCND-86SF"></div><span class="b sm" id="se" style="flex:0">Eintragen</span></div>`),
+};
+
+/* ---------- Schritte ---------- */
+const ROLES = {
+  stv: { name: 'Stellvertretung', mark: 'StV', label: 'StV-Einsätze', url: BASE + 'stv.html', steps: os => [
+    { t: 'Link öffnen', d: `<p>Die Administration schickt dir den Link zur App. Öffne ihn auf deinem eigenen Handy${os === 'ios' ? ' in <b>Safari</b>' : ' in <b>Chrome</b>'}:</p><p><b>${BASE}stv.html</b></p>`, f: [{ h: mailScreen(BASE + 'stv.html', 'hier ist der Link zur StV-App für die Testphase:'), tap: '#link' }] },
+    { t: 'Auf den Home-Bildschirm legen', d: '<p>Damit die App wie eine normale App funktioniert und deine Daten erhalten bleiben, legst du sie auf den Home-Bildschirm.</p>', warn: os === 'ios' ? 'Wichtig beim iPhone: Safari und das App-Symbol haben getrennte Speicher. Darum zuerst das Symbol erstellen und erst danach das Profil anlegen.' : 'Danach die App nur noch über das neue Symbol öffnen.', f: installFrames(os, BASE + 'stv.html', 'StV-Einsätze', 'StV', S.stvWelcome.replace(/data-type="[^"]*"/g, '')) },
+    { t: 'Profil anlegen', d: '<p>Beim ersten Öffnen gibst du deinen <b>Vor- und Nachnamen</b> und deine <b>Personalnummer</b> (6 Ziffern) ein und tippst auf «Speichern».</p><p>Das Profil wird nur auf deinem Handy gespeichert.</p>', f: [{ h: S.stvWelcome, tap: '#save', type: true }, { h: S.stvHome(), tap: null }] },
+    { t: 'Einsatz erfassen', d: '<p>Tippe auf <b>«＋ Neuer Einsatz»</b> und fülle aus:</p><ul><li>Datum und Standort</li><li>Funktion (BL, GL, FABE, BM, Assistenz)</li><li>Von und Bis (10-Minuten-Schritte)</li><li>Mittagessen ja/nein</li></ul><p>Dann «Speichern».</p>', f: [{ h: S.stvHome(), tap: '#neu' }, { h: S.stvForm, tap: '#save' }, { h: S.stvHome(visItem), tap: null }] },
+    { t: 'Visum holen', d: '<p>Nach dem Einsatz tippst du im Sammelblatt auf den Einsatz. Die App zeigt einen <b>QR-Code</b>.</p><p>Die Leitung scannt ihn mit dem Betreuungshandy und visiert.</p>', tip: 'Klappt das Scannen nicht, kann die Leitung den Code (16 Zeichen) auch abtippen.', f: [{ h: S.stvHome(visItem), tap: '.it' }, { h: S.stvQR, tap: '.qr' }] },
+    { t: 'Quittung scannen', d: '<p>Nach dem Visum zeigt das Betreuungshandy eine <b>Quittung</b> (QR-Code). Tippe auf <b>«Quittung scannen»</b> und halte die Kamera darauf. Beim ersten Mal die Kamera erlauben.</p><p>Danach steht beim Einsatz «✓ Visiert».</p>', tip: 'Alternative: «Quittung eintippen» und die 4 Zeichen der Quittung sowie den Namen der Leitung eingeben. Das reicht ebenfalls.', f: [{ h: S.stvQR, tap: '#sq' }, { h: camera('QR-Code der Quittung in den Rahmen halten'), tap: null }, { h: S.stvVis, tap: null }] },
+    { t: 'Abrechnung senden (Monatsende)', d: '<p>Tippe im Sammelblatt auf <b>«Abrechnung senden»</b> und dann auf «Datei erstellen und senden».</p><p>Wähle <b>Mail</b> und schicke die Datei an die Administration. Die Datei ist verschlüsselt, nur die Administration kann sie öffnen.</p><p>Zum Schluss «Ja, neues Blatt beginnen».</p>', f: [{ h: S.stvHome(visItemOk), tap: '#send' }, { h: S.stvSend, tap: '#go' }, { h: S.shareMail(os), tap: '#mailapp' }, { h: S.mailCompose, tap: '#sendm' }, { h: S.stvNewSheet, tap: '#nb' }] },
+  ] },
+  lei: { name: 'Leitung', mark: 'Visum', label: 'StV-Visum', url: BASE + 'leitung.html', steps: os => [
+    { t: 'Link öffnen', d: `<p>Öffne auf dem <b>Betreuungshandy</b>${os === 'ios' ? ' in <b>Safari</b>' : ' in <b>Chrome</b>'} den Link:</p><p><b>${BASE}leitung.html</b></p>`, f: [{ h: mailScreen(BASE + 'leitung.html', 'hier ist der Link zur Leitungsseite der StV-App:'), tap: '#link' }] },
+    { t: 'Auf den Home-Bildschirm legen', d: '<p>Gleich wie bei einer App: Symbol auf den Home-Bildschirm legen und die App ab jetzt nur noch dort öffnen.</p>', warn: os === 'ios' ? 'Wichtig beim iPhone: zuerst das Symbol erstellen, erst danach einrichten. Safari und das App-Symbol haben getrennte Speicher.' : 'Danach die App nur noch über das neue Symbol öffnen.', f: installFrames(os, BASE + 'leitung.html', 'StV-Visum', 'Visum', S.leiSetup) },
+    { t: 'Betreuungshandy einrichten', d: '<p>Die Administration zeigt am Büro-PC einen <b>Einrichtungs-QR-Code</b> für eure Betreuung. Tippe auf «Einrichtungs-QR-Code scannen» und scanne ihn.</p><p>Danach legst du die <b>Stamm-PIN</b> fest. Sie kennt nur das Leitungsteam.</p>', tip: 'Ohne Kamera: Die Administration kann den Einrichtungs-Code auch kopieren; ihn dann ins Feld «Einrichtungs-Code einfügen» setzen.', f: [{ h: S.leiSetup, tap: '#scan' }, { h: camera('Einrichtungs-QR-Code am PC scannen'), tap: null }, { h: S.leiPin, tap: '#save', type: true }] },
+    { t: 'Entsperren', d: '<p>Die App sperrt sich nach 5 Minuten ohne Bedienung. Zum Entsperren die <b>Stamm-PIN</b> (oder während der Ferien die Ferien-PIN) eingeben.</p>', f: [{ h: S.leiLock, tap: '#unl', type: true }] },
+    { t: 'Einsatz visieren', d: '<p>Tippe auf <b>«QR-Code der Stellvertretung scannen»</b> und scanne den QR-Code auf dem Handy der Stellvertretung.</p><p>Prüfe Datum, Zeit, Funktion und Mittagessen. Stimmt alles: deinen Namen eingeben und <b>«Visieren»</b>.</p>', tip: 'Stimmt etwas nicht, auf «Stimmt nicht» tippen. Die Stellvertretung korrigiert den Einsatz und zeigt einen neuen QR-Code.', f: [{ h: S.leiHome(), tap: '#sc' }, { h: camera('QR-Code der Stellvertretung scannen'), tap: null }, { h: S.leiCheck, tap: '#vis', type: true }] },
+    { t: 'Quittung zeigen', d: '<p>Nach dem Visieren zeigt das Handy die <b>Quittung</b>. Die Stellvertretung scannt sie mit ihrem Handy.</p><p>Klappt das nicht, liest du ihr die <b>4 Zeichen</b> vor. Das reicht ebenfalls. Dann «Fertig».</p>', f: [{ h: S.leiQuitt, tap: '.qr' }, { h: S.leiQuitt, tap: '#fertig' }] },
+    { t: 'Visa exportieren (nur Variante 1)', d: '<p>Im Test vergleichen wir zwei Varianten:</p><ul><li><b>Variante 1:</b> Die Leitung tippt ab und zu auf <b>«Visa exportieren»</b> und schickt die Datei per Mail an die Administration.</li><li><b>Variante 2:</b> Nichts senden. Die Quittung auf dem Handy der Stellvertretung belegt das Visum.</li></ul>', f: [{ h: S.leiHome(), tap: '#ex' }, { h: S.shareMail(os).replace('stv_123456_….json', 'visa_Test-Betreuung-1_….json').replace(/Stellvertretung/g, 'Leitung'), tap: '#mailapp' }] },
+    { t: 'Visum stornieren (selten)', d: '<p>War ein Visum falsch, öffnest du es unter «Erteilte Visa» und tippst auf <b>«Visum stornieren»</b> (nur mit Stamm-PIN).</p><p>Danach erscheint ein <b>Storno-Code</b>. Gib ihn der Administration per Telefon oder Mail durch.</p>', warn: 'Ohne den Storno-Code erfährt die Administration in Variante 2 nichts vom Storno.', f: [{ h: S.leiHome(), tap: '.it' }, { h: S.leiVisum, tap: '#st' }, { h: S.leiStorno, tap: '#cs' }] },
+    { t: 'Ferien-PIN (optional)', d: '<p>Für die Ferienbetreuung erstellst du mit der Stamm-PIN eine <b>Ferien-PIN</b> mit Gültigkeitszeitraum.</p><p>Das Ferienteam kann damit nur visieren und exportieren, nicht stornieren und keine PINs ändern.</p>', f: [{ h: S.leiFerien, tap: '#fs', type: true }] },
+  ] },
+  adm: { name: 'Administration', steps: () => [
+    { t: 'Admin-Seite öffnen', d: `<p>Öffne am <b>Büro-PC</b> in Edge oder Chrome:</p><p><b>${BASE}admin.html</b></p><p>Als Lesezeichen speichern und immer im <b>gleichen Browser</b> auf dem gleichen PC arbeiten. Die Daten liegen in diesem Browser.</p>`, f: [{ h: A.start, tap: null }] },
+    { t: 'Schlüsselpaar erzeugen (einmalig)', d: '<p>Tab <b>«Standorte und Schlüssel»</b> → <b>«Neues Schlüsselpaar erzeugen»</b>. Damit werden die Abrechnungen der Stellvertretungen verschlüsselt.</p><p>Danach «Öffentlichen Schlüssel zeigen» und den Text kopieren. Im Test schickst du ihn an Andri, damit er in die App eingetragen wird.</p>', warn: 'Nur einmal und nur auf dem Admin-PC machen. Ein neues Schlüsselpaar macht ältere Abrechnungen nur noch mit der Sicherung lesbar.', f: [{ h: A.keys(), tap: '#t-Standorte' }, { h: A.keys(), tap: '#kp' }, { h: A.keys(), tap: '#pub' }] },
+    { t: 'Betreuungshandys einrichten', d: '<p>Pro Betreuung einmal <b>«Schlüssel erzeugen»</b>, dann <b>«Einrichtungs-QR zeigen»</b>.</p><p>Die Leitung scannt diesen QR-Code mit dem Betreuungshandy («Einrichtungs-QR-Code scannen»).</p>', tip: 'Geht ein Betreuungshandy verloren: neuen Schlüssel erzeugen. Das sperrt den alten.', f: [{ h: A.keys(), tap: '#k1' }, { h: A.keys(), tap: '#qr1' }, { h: A.setupQR, tap: null }] },
+    { t: 'Sicherung speichern', d: '<p>Tab <b>«Sicherung»</b> → <b>«Sicherung speichern»</b>. Die Datei enthält alle Schlüssel und das Visa-Archiv.</p><p>Sicher ablegen (z. B. persönliches Laufwerk). Die zweite Admin-Person lädt diese Datei mit «Sicherung laden».</p>', warn: 'Die Sicherung nie per Mail verschicken.', f: [{ h: A.backup, tap: '#bs' }] },
+    { t: 'Dateien prüfen', d: '<p>Die Abrechnungen (<b>stv_….json</b>) und in Variante 1 die Visa-Dateien der Leitungen (<b>visa_….json</b>) aus dem Mail speichern und in den Tab <b>«Prüfung»</b> ziehen. Die Reihenfolge spielt keine Rolle.</p>', f: [{ h: A.drop, tap: '#drop' }] },
+    { t: 'Ergebnis lesen', d: '<p>Jeder Einsatz bekommt einen Status:</p><ul><li><b>✓ stimmt</b>: Visum echt, abrechnen</li><li><b>⚠ prüfen / Abweichung</b>: «Details» anschauen, nachfragen</li><li><b>✗ …</b>: kein gültiges Visum, verändert oder storniert</li></ul><p>Beim Nachweis steht, woher das Visum kommt: Quittung, Kurzquittung (eingetippt) oder Leitungs-Datei.</p>', f: [{ h: A.result, tap: '#det' }] },
+    { t: 'Abrechnen', d: '<p>Die richtigen Einsätze sind schon angehakt. <b>«… ausgewählte abrechnen → Excel»</b> erstellt die Excel-Datei (CSV) für die Lohnverarbeitung.</p><p>Abgerechnete Einsätze erkennt die App, wenn sie nochmals eingereicht werden.</p>', f: [{ h: A.result, tap: '#abr' }] },
+    { t: 'Storno-Code eintragen (selten)', d: '<p>Meldet eine Leitung einen Storno-Code: ganz unten im Tab «Prüfung» <b>«Storno-Code einer Leitung eintragen»</b> aufklappen, Code eingeben, «Eintragen».</p><p>Der Einsatz wird dauerhaft gesperrt, auch wenn die Abrechnung erst später eintrifft.</p>', f: [{ h: A.storno, tap: '#se', type: true }] },
+  ] },
+};
+
+/* ---------- Ablauf ---------- */
+const $ = s => document.querySelector(s);
+function steps() { return ROLES[ST.role].steps(ST.os); }
+function render() {
+  document.body.className = ST.role;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.r === ST.role));
+  document.querySelectorAll('#os button').forEach(b => b.classList.toggle('on', b.dataset.o === ST.os));
+  $('#os').style.display = ST.role === 'adm' ? 'none' : '';
+  const all = steps(), s = all[ST.step];
+  $('#nr').textContent = 'Schritt ' + (ST.step + 1) + ' von ' + all.length;
+  $('#tt').textContent = s.t;
+  $('#tx').innerHTML = s.d + (s.tip ? `<div class="tip">💡 ${s.tip}</div>` : '') + (s.warn ? `<div class="warnbox">⚠ ${s.warn}</div>` : '') + '<p class="sub" id="cap" style="margin-top:12px"></p>';
+  $('#dots').innerHTML = all.map((x, i) => `<button class="${i === ST.step ? 'on' : ''}" data-i="${i}" title="${x.t}">${i + 1}</button>`).join('');
+  document.querySelectorAll('#dots button').forEach(b => b.onclick = () => go(+b.dataset.i));
+  $('#prev').disabled = ST.step === 0; $('#next').disabled = ST.step === all.length - 1;
+  showFrame();
+}
+function showFrame() {
+  clearTimeout(timer);
+  const s = steps()[ST.step], f = s.f[ST.frame];
+  const phone = ST.role !== 'adm';
+  $('#dev').innerHTML = phone
+    ? `<div><div class="phone ${ST.os}"><div class="screen" id="scr"><div class="notch"></div>${sb(ST.os)}${f.h.startsWith('<div class="page') || f.h.startsWith('<div class="home') || f.h.startsWith('<div class="cam') ? f.h : `<div class="page">${f.h}</div>`}<div class="finger" id="fg"></div></div></div><div class="fbar">${s.f.map((x, i) => `<i class="${i === ST.frame ? 'on' : ''}"></i>`).join('')}</div></div>`
+    : `<div class="laptop"><div class="lid"><div class="lscreen" id="scr">${f.h}<div class="finger" id="fg"></div></div></div><div class="base"></div><div class="fbar">${s.f.map((x, i) => `<i class="${i === ST.frame ? 'on' : ''}"></i>`).join('')}</div></div>`;
+  $('#cap').textContent = f.cap || '';
+  const scr = $('#scr');
+  let delay = 0;
+  if (f.type) scr.querySelectorAll('[data-type]').forEach(el => { const t = el.dataset.type; el.classList.add('typing'); for (let i = 1; i <= t.length; i++) setTimeout(() => { el.textContent = t.slice(0, i); if (i === t.length) el.classList.remove('typing'); }, delay + i * 70); delay += t.length * 70 + 200; });
+  else scr.querySelectorAll('[data-type]').forEach(el => el.textContent = el.dataset.type);
+  if (f.tap) setTimeout(() => {
+    const el = scr.querySelector(f.tap); if (!el) return;
+    const a = scr.getBoundingClientRect(), b = el.getBoundingClientRect(), fg = $('#fg');
+    fg.style.left = (b.left - a.left + b.width / 2) + 'px'; fg.style.top = (b.top - a.top + b.height / 2) + 'px';
+    el.classList.add('hl'); fg.classList.add('go');
+  }, delay + 600);
+  // Animation läuft nur innerhalb des aktuellen Schritts und bleibt am Schluss stehen.
+  if (ST.frame < s.f.length - 1) timer = setTimeout(() => { ST.frame++; showFrame(); }, delay + 2600);
+}
+function go(i) { ST.step = i; ST.frame = 0; render(); }
+$('#prev').onclick = () => go(Math.max(0, ST.step - 1));
+$('#next').onclick = () => go(Math.min(steps().length - 1, ST.step + 1));
+$('#play').onclick = () => { ST.frame = 0; showFrame(); };
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { ST.role = b.dataset.r; ST.step = 0; ST.frame = 0; render(); });
+document.querySelectorAll('#os button').forEach(b => b.onclick = () => { ST.os = b.dataset.o; ST.frame = 0; render(); });
+$('#pr').onclick = () => window.print();
+const h = location.hash.slice(1); if (ROLES[h]) ST.role = h;
+
+/* Druckfassung: alle Schritte als Text */
+const strip = s => s.replace(/<div class="(tip|warnbox)">/g, '<p>').replace(/<\/div>/g, '</p>');
+$('#all').innerHTML = Object.entries(ROLES).map(([k, r]) => `<h2>${r.name}</h2><ol>${r.steps(ST.os).map(s => `<li><b>${s.t}</b>${s.d}${s.tip ? '<p>Tipp: ' + s.tip + '</p>' : ''}${s.warn ? '<p>Achtung: ' + s.warn + '</p>' : ''}${k !== 'adm' && s.t.includes('Home-Bildschirm') ? `<p>iPhone (Safari): Teilen-Symbol → «Zum Home-Bildschirm» → «Hinzufügen».<br>Android (Chrome): ⋮ → «Zum Startbildschirm hinzufügen» → «Hinzufügen».</p>` : ''}</li>`).join('')}</ol>`).join('');
+render();
+</script>
+</body></html>
