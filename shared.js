@@ -144,7 +144,9 @@ function visumCanon(v) {
   return ['V1', v.code, v.keyId, v.standortNr, v.visiertVon, v.visiertAm, v.pinTyp, v.ferienVon || '', v.ferienBis || '', v.storniert ? 1 : 0, v.stornoAm || '', v.tag].join('|');
 }
 const visumSig = (secret, v) => hmacB32(secret, visumCanon(v), 16);
-const stornoSig = (secret, v) => hmacB32(secret, 'S|' + v.code + '|' + v.visiertAm, 8);
+// Storno-Code: 6 Zeichen (30 Bit) HMAC über den Einsatz-Code. Kurz zum Durchgeben; die Admin sucht den passenden Einsatz selbst.
+const stornoSig = (secret, code) => hmacB32(secret, 'S|' + code, 6);
+const fmtStorno = c => c.slice(0, 3) + '-' + c.slice(3);
 
 /* ---------- Verschlüsselung der StV-Abrechnung (RSA-OAEP 2048 + AES-GCM 256) ---------- */
 const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(s); };
@@ -172,7 +174,7 @@ function qrSVG(text) {
 /* ---------- QR-Code scannen (Kamera) ---------- */
 let _jsqrPromise = null; // QR-Leser fürs iPhone (lokale Kopie, kein Internet)
 const loadJsQR = () => window.jsQR ? Promise.resolve() : _jsqrPromise ||= new Promise((res, rej) => {
-  const s = document.createElement('script'); s.src = 'jsQR.js?v=13'; s.onload = res;
+  const s = document.createElement('script'); s.src = 'jsQR.js?v=14'; s.onload = res;
   s.onerror = () => { _jsqrPromise = null; rej(new Error('QR-Leser konnte nicht geladen werden')); }; document.head.appendChild(s);
 });
 async function makeDetector() {

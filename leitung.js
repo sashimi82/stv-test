@@ -92,10 +92,8 @@ function viewHome() {
   if (!ROLE) return viewLock();
   const visa = D.visa.slice().sort((a, b) => b.visiertAm.localeCompare(a.visiertAm));
   const neu = D.visa.filter(v => !D.letzterExport || v.visiertAm > D.letzterExport || (v.stornoAm && v.stornoAm > D.letzterExport)).length;
-  const alt = D.letzterExport ? daysBetween(D.letzterExport.slice(0, 10), todayISO()) : null;
   app.innerHTML = `${head('Visum erteilen')}
   ${ROLE === 'ferien' ? `<div class="demo">Ferien-PIN gültig bis ${fmtDate(D.ferien.bis)} · eingeschränkte Rechte: visieren und exportieren</div>` : ''}
-  ${neu && (alt === null || alt >= 7) ? `<div class="info">${neu} Visa noch nicht exportiert${alt !== null ? ' (letzter Export vor ' + alt + ' Tagen)' : ''}. Bitte exportieren und an die Administration senden.</div>` : ''}
   <button class="pri" id="sc" style="padding:18px;font-size:19px">QR-Code der Stellvertretung scannen</button>
   <button id="tp">Code eintippen</button>
   <div class="card" style="margin-top:18px"><h2>Erteilte Visa</h2>
@@ -159,7 +157,7 @@ function viewQuitt(v) {
   <div class="card center"><div style="font-size:44px;color:#3B6D11;line-height:1">✓</div><div style="font-size:20px;font-weight:650;margin:4px 0 10px">Visum gespeichert</div>
   <div class="sub">Die Stellvertretung scannt jetzt diesen QR-Code</div>
   <div class="qrbox">${qrSVG(quittText(v))}</div>
-  <div class="sub">Notlösung: Quittung zum Abtippen</div><div class="code" style="font-size:34px;letter-spacing:8px">${v.tag}</div>
+  <div class="sub">oder Quittung zum Abtippen</div><div class="code" style="font-size:34px;letter-spacing:8px">${v.tag}</div>
   <button class="small" id="cq" style="margin-top:6px">Quittung kopieren</button>
   <p class="note">${v.persNr} · ${fmtDateShort(v.datum)} · ${minToHHMM(v.von)}–${minToHHMM(v.bis)} · ${esc(v.funktion)} · ${esc(v.visiertVon)}</p></div>
   <button class="pri" id="ok">Fertig</button>`;
@@ -186,11 +184,11 @@ function viewVisum(code) {
     v.storniert = true; v.stornoAm = nowLocalISO(); v.sig = await visumSig(k.secret, v); persist(); viewVisum(v.code); showStorno(v, k);
   };
 }
-/** Storno-Code: Einsatz-Code + 8 Zeichen Signatur. Die Leitung gibt ihn per Telefon oder Mail an die Administration (Variante 2). */
+/** Storno-Code: 6 Zeichen Signatur über den Einsatz. Die Leitung gibt ihn per Telefon oder Mail an die Administration (Variante 2). */
 async function showStorno(v, k) {
-  const c = group4(v.code + await stornoSig(k.secret, v));
+  const c = fmtStorno(await stornoSig(k.secret, v.code));
   sheet(`<h2>Storno-Code</h2><p class="sub">Bitte diesen Code der Administration durchgeben (Telefon oder Mail). Erst dann ist das Storno auch ohne Visa-Export wirksam.</p>
-    <div class="code" style="font-size:22px;margin:14px 0">${c}</div><button class="pri" id="cs">Code kopieren</button><button class="cl">Schliessen</button>`,
+    <div class="code" style="font-size:30px;letter-spacing:4px;margin:14px 0">${c}</div><button class="pri" id="cs">Code kopieren</button><button class="cl">Schliessen</button>`,
     (el, close) => { $('.cl', el).onclick = close; $('#cs', el).onclick = () => copyText(c); });
 }
 

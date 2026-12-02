@@ -111,7 +111,7 @@ function cleanEintrag(e) {
 }
 
 /* ---------- Visum prüfen und ins Archiv legen (aus Leitungs-Datei oder aus der Quittung in der StV-Datei) ---------- */
-const NACHWEIS = { leitung: 'Leitungs-Datei', quittung: 'nur Quittung', beide: 'Quittung + Leitungs-Datei' };
+const NACHWEIS = { leitung: 'Leitungs-Datei', quittung: 'nur Quittung', beide: 'Quittung + Leitungs-Datei', kurz: 'Kurzquittung (eingetippt)' };
 async function addVisum(v, nachweis, quelle, jetzt, zeit, fremd) {
   const k = findKey(v.standortNr, v.keyId), id = v.code + '|' + v.visiertAm;
   let gueltig = false, grund = 'Unbekannter Schlüssel';
@@ -133,12 +133,21 @@ async function addVisum(v, nachweis, quelle, jetzt, zeit, fremd) {
 }
 /** Storno-Codes anwenden: Die Signatur beweist, dass das Betreuungshandy storniert hat. Gibt die Anzahl neu stornierter Visa zurück. */
 async function applyStornos() {
-  let n = 0;
-  for (const s of Object.values(D.stornos)) if (!s.erledigt) for (const v of Object.values(D.visa)) {
-    if (v.code !== s.code || !v.gueltig || v.storniert) continue;
-    const k = findKey(v.standortNr, v.keyId);
-    if (k && await stornoSig(k.secret, v) === s.sig) { v.storniert = true; v.stornoAm = s.am; v.stornoCode = true; s.erledigt = true; n++; }
+  // 1) Noch nicht zugeordnete Codes: passenden Einsatz suchen (Visa-Archiv und geladene StV-Einsätze, alle Schlüssel des Standorts)
+  const offen = Object.values(D.stornos).filter(s => !s.code);
+  if (offen.length) {
+    const kand = new Map();
+    for (const v of Object.values(D.visa)) kand.set(v.code, v.standortNr);
+    for (const r of ROWS) kand.set(r.e.code, r.e.standortNr);
+    for (const [code, nr] of kand) for (const k of D.keys[nr] || []) {
+      const sig = await stornoSig(k.secret, code);
+      for (const s of offen) if (!s.code && s.sig === sig) { s.code = code; s.erledigt = true; }
+    }
   }
+  // 2) Zugeordnete Codes sperren jedes gültige Visum dieses Einsatzes (auch wenn es erst später geladen wird)
+  let n = 0;
+  for (const s of Object.values(D.stornos)) if (s.code) for (const v of Object.values(D.visa))
+    if (v.code === s.code && v.gueltig && !v.storniert) { v.storniert = true; v.stornoAm = s.am; v.stornoCode = true; n++; }
   return n;
 }
 
@@ -211,7 +220,10 @@ function evaluate(r) {
   if (D.abgerechnet[e.code]) { r.status = 'dup'; r.hinweise.push('abgerechnet am ' + fmtStamp(D.abgerechnet[e.code].am)); r.sel = false; return; }
   const all = Object.values(D.visa);
   const same = all.filter(v => v.code === e.code);
-  const ok = same.find(v => v.gueltig && !v.storniert);
+  const stornoCode = Object.values(D.stornos).some(s => s.code === e.code);
+  // Eingetippte Kurzquittung (4 Zeichen, an den Code gebunden) gilt als Beleg, wenn sonst kein Visum zu diesem Code vorliegt.
+  const kurz = !same.length && e.qKey && !stornoCode ? { ...unpackEntry(e.code), code: e.code, keyId: e.qKey, tag: e.quittung.tag, visiertVon: (e.quittung.name || '?') + ' (laut Quittung)', visiertAm: '', pinTyp: '', nachweis: 'kurz' } : null;
+  const ok = same.find(v => v.gueltig && !v.storniert) || kurz;
   if (ok) {
     r.status = 'ok'; r.v = ok; r.sel = true;
     const c = unpackEntry(e.code);
@@ -235,7 +247,7 @@ function evaluate(r) {
     if (ok.gesperrt) warn(r, 'mit gesperrtem Schlüssel visiert');
     if (e.quittung && e.quittung.tag && e.quittung.tag !== ok.tag) warn(r, 'Quittung auf dem Handy passt nicht zum Visum');
     if (same.some(v => !v.gueltig && v.nachweis === 'quittung')) warn(r, 'Quittung auf dem Handy wurde verändert');
-    if (ok.visiertAm < ok.datum) warn(r, 'Visum-Zeitstempel vor dem Einsatztag (Uhr verstellt?)');
+    if (ok.visiertAm && ok.visiertAm < ok.datum) warn(r, 'Visum-Zeitstempel vor dem Einsatztag (Uhr verstellt?)');
     if (ok.zeit && ok.zeit.length) ok.zeit.forEach(z => warn(r, z));
     if (plausi(ok)) warn(r, 'unplausibel: ' + plausi(ok));
     // 3) Reine Information, kein Problem
@@ -247,7 +259,7 @@ function evaluate(r) {
     return;
   }
   if (same.some(v => !v.gueltig)) { r.status = 'manip'; r.hinweise.push(same.find(v => !v.gueltig).grund); r.sel = false; return; }
-  if (same.some(v => v.storniert)) { r.status = 'storno'; r.sel = false; if (same.some(v => v.stornoCode)) r.hinweise.push('storniert per Storno-Code der Leitung'); return; }
+  if (same.some(v => v.storniert) || (!same.length && stornoCode)) { r.status = 'storno'; r.sel = false; if (stornoCode) r.hinweise.push('storniert per Storno-Code der Leitung'); return; }
   const cand = all.find(v => v.gueltig && !v.storniert && v.persNr === r.persNr && v.datum === e.datum && v.standortNr === e.standortNr);
   if (cand) {
     r.status = 'diff'; r.v = cand; r.sel = false;
@@ -263,21 +275,21 @@ function evaluate(r) {
 }
 /* ---------- Storno-Code der Leitung (Variante 2) ---------- */
 function stornoCard() {
-  const offen = Object.entries(D.stornos).filter(([, s]) => !s.erledigt);
+  const offen = Object.entries(D.stornos).filter(([, s]) => !s.code);
   return `<details class="note" style="margin-top:28px"${offen.length ? ' open' : ''}><summary style="cursor:pointer">Storno-Code einer Leitung eintragen (selten nötig)</summary>
-  <p class="note">Hat eine Leitung ein Visum storniert, zeigt das Betreuungshandy einen Storno-Code (24 Zeichen). Die Leitung gibt ihn per Telefon oder Mail durch. Die App prüft die Signatur und sperrt das Visum dauerhaft.</p>
-  <div style="display:flex;gap:8px;max-width:460px"><input id="sc" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" style="font-size:14px"><button class="small" id="sca">Eintragen</button></div>
-  ${offen.length ? `<p class="note">Noch nicht angewendet (das Visum ist noch nicht im Archiv, oder der Code ist vertippt):</p>` + offen.map(([id, s]) => `<div class="sub">${esc(group4(s.code + s.sig))} · eingetragen ${fmtStamp(s.am)} <button class="small" data-sx="${esc(id)}">entfernen</button></div>`).join('') : ''}</details>`;
+  <p class="note">Hat eine Leitung ein Visum storniert, zeigt das Betreuungshandy einen Storno-Code (6 Zeichen). Die Leitung gibt ihn per Telefon oder Mail durch. Die App sucht den passenden Einsatz und sperrt ihn dauerhaft.</p>
+  <div style="display:flex;gap:8px;max-width:260px"><input id="sc" placeholder="XXX-XXX" autocomplete="off" spellcheck="false" style="font-size:14px"><button class="small" id="sca">Eintragen</button></div>
+  ${offen.length ? `<p class="note">Noch nicht angewendet (der Einsatz ist noch nicht geladen, oder der Code ist vertippt):</p>` + offen.map(([id, s]) => `<div class="sub">${esc(fmtStorno(s.sig))} · eingetragen ${fmtStamp(s.am)} <button class="small" data-sx="${esc(id)}">entfernen</button></div>`).join('') : ''}</details>`;
 }
 function stornoEvents(el) {
   $('#sca', el).onclick = async () => {
     const c = b32norm($('#sc', el).value);
-    if (!/^[0-9A-Z]{24}$/.test(c) || unpackEntry(c.slice(0, 16)).err) return alert('Der Storno-Code ist unvollständig oder vertippt. Er hat 24 Zeichen.');
-    const id = c.slice(0, 16) + '|' + c.slice(16);
+    if (!/^[0-9A-Z]{6}$/.test(c)) return alert('Der Storno-Code hat 6 Zeichen (Buchstaben und Ziffern).');
+    const id = c;
     if (D.stornos[id]) return alert('Dieser Storno-Code ist schon eingetragen.');
-    D.stornos[id] = { code: c.slice(0, 16), sig: c.slice(16), am: nowLocalISO(), erledigt: false };
-    const n = await applyStornos(); persist(); evalAll();
-    toast(n ? 'Storno angewendet: Visum gesperrt' : 'Gespeichert. Wirkt, sobald das Visum geladen ist.'); render();
+    D.stornos[id] = { code: '', sig: c, am: nowLocalISO(), erledigt: false };
+    await applyStornos(); persist(); evalAll();
+    toast(D.stornos[id].code ? 'Storno zugeordnet: Einsatz gesperrt' : 'Gespeichert. Wirkt, sobald der Einsatz geladen ist.'); render();
   };
   $$('[data-sx]', el).forEach(b => b.onclick = () => { if (confirm('Storno-Code entfernen?')) { delete D.stornos[b.dataset.sx]; persist(); render(); } });
 }
@@ -387,7 +399,7 @@ function csv(name, rows, alle) {
   const head = ['Personalnummer', 'Name', 'Datum', 'Standort', 'Funktion', 'Von', 'Bis', 'Stunden', 'Mittagessen', 'Visiert von', 'Visiert am', 'Visum-Art', 'Nachweis', 'Status', 'Hinweise'];
   const q = s => '"' + String(s ?? '').replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""') + '"'; // keine Excel-Formeln einschleusen
   const lines = rows.map(r => { const f = final(r), v = f.v; const [y, m, d] = r.e.datum.split('-');
-    return [r.persNr, r.name, `${d}.${m}.${y}`, standortName(r.e.standortNr), f.funktion, f.von, f.bis, hours(hhmmToMin(f.von), hhmmToMin(f.bis)), f.mittag ? 'ja' : 'nein', v ? v.visiertVon : '', v ? fmtStamp(v.visiertAm) : '', v ? (v.pinTyp === 'ferien' ? 'Ferien-PIN' : v.pinTyp === 'stamm' ? 'Stamm-PIN' : 'Quittung') : '', v && v.sig ? NACHWEIS[v.nachweis || 'leitung'] : '', STAT[r.status][1].replace(/^\S+ /, ''), (r.manuell ? r.manuell.grund + ' · ' : '') + r.hinweise.join(' · ')].map(q).join(';'); });
+    return [r.persNr, r.name, `${d}.${m}.${y}`, standortName(r.e.standortNr), f.funktion, f.von, f.bis, hours(hhmmToMin(f.von), hhmmToMin(f.bis)), f.mittag ? 'ja' : 'nein', v ? v.visiertVon : '', v ? fmtStamp(v.visiertAm) : '', v ? (v.pinTyp === 'ferien' ? 'Ferien-PIN' : v.pinTyp === 'stamm' ? 'Stamm-PIN' : 'Quittung') : '', v && (v.sig || v.nachweis) ? NACHWEIS[v.nachweis || 'leitung'] : '', STAT[r.status][1].replace(/^\S+ /, ''), (r.manuell ? r.manuell.grund + ' · ' : '') + r.hinweise.join(' · ')].map(q).join(';'); });
   const blob = new Blob(['﻿' + [head.map(q).join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500);
 }
@@ -475,7 +487,7 @@ function cleanBackup(d) {
   const dateien = (Array.isArray(d.dateien) ? d.dateien : []).map(f => ({ name: txt(f.name, 120) || '', typ: f.typ === 'stv' ? 'stv' : 'leitung', am: RX.stamp.test(f.am) ? f.am : '', n: Number.isInteger(f.n) ? f.n : 0 }));
   const stvKeys = (Array.isArray(d.stvKeys) ? d.stvKeys : []).filter(k => k && /^[0-9a-f]{8}$/.test(k.kid) && k.jwk && typeof k.jwk.d === 'string' && !k.demo).map(k => ({ kid: k.kid, jwk: k.jwk, erstellt: RX.stamp.test(k.erstellt) ? k.erstellt : '' }));
   const stornos = {};
-  for (const s of Object.values(d.stornos || {})) if (s && RX.b32.test(s.code) && s.code.length === 16 && /^[0-9A-Z]{8}$/.test(s.sig)) stornos[s.code + '|' + s.sig] = { code: s.code, sig: s.sig, am: RX.stamp.test(s.am) ? s.am : '', erledigt: s.erledigt === true };
+  for (const s of Object.values(d.stornos || {})) if (s && (s.code === '' || (RX.b32.test(s.code) && s.code.length === 16)) && /^[0-9A-Z]{6}$/.test(s.sig)) stornos[s.sig] = { code: s.code, sig: s.sig, am: RX.stamp.test(s.am) ? s.am : '', erledigt: s.erledigt === true };
   return { keys, visa, abgerechnet, dateien, stamm: cleanStamm(d.stamm), stvKeys, stornos };
 }
 function tabSicherung(el) {

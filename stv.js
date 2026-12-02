@@ -129,11 +129,11 @@ function viewEntry(id) {
     <div class="kv"><div>Datum</div><div>${fmtDate(e.datum)}</div><div>Standort</div><div>${esc(standortName(e.standortNr))}</div>
     <div>Funktion</div><div>${esc(e.funktion)}</div><div>Zeit</div><div>${minToHHMM(e.von)}–${minToHHMM(e.bis)} (${hours(e.von, e.bis)} Std.)</div><div>Mittagessen</div><div>${e.mittag ? 'ja' : 'nein'}</div></div>
   </div>
-  ${vis ? `<div class="ok-box">✓ Visiert von <b>${esc(e.quitt.name)}</b>${e.quitt.am ? ' am ' + fmtStamp(e.quitt.am) : ''} · Quittung <span class="mono">${esc(e.quitt.tag)}</span></div>${e.quitt.sig ? '' : '<div class="info">Quittung nur eingetippt. Wenn möglich den QR-Code der Quittung noch scannen («Quittung scannen» auf dem Sammelblatt): Erst dann ist das Visum vollständig belegt.</div>'}`
+  ${vis ? `<div class="ok-box">✓ Visiert von <b>${esc(e.quitt.name)}</b>${e.quitt.am ? ' am ' + fmtStamp(e.quitt.am) : ''} · Quittung <span class="mono">${esc(e.quitt.tag)}</span></div>`
   : `<div class="card center">
       <div class="sub">Zeige diesen QR-Code der Leitung</div>
       <div class="qrbox">${qrSVG(QR_ENTRY + e.code)}</div>
-      <div class="sub">Notlösung: Code abtippen lassen</div><div class="code">${group4(e.code)}</div>
+      <div class="sub">oder Code abtippen lassen</div><div class="code">${group4(e.code)}</div>
       <button class="small" id="cc" style="margin-top:8px">Code kopieren</button>
     </div>
     <button class="pri" id="sq">Quittung scannen</button>
