@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de-CH"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StV-Erfassung · Testphase</title><link rel="icon" href="data:,"><link rel="stylesheet" href="shared.css?v=13"></head>
+<body><div class="wrap">
+<header class="top"><div><h1>StV-Erfassung · Testphase</h1><div class="sub">Schulergänzende Betreuung · Stellvertretungseinsätze digital visieren</div></div></header>
+<div class="info">Testversion für die Testphase im Büro. Bitte keine echten Personaldaten eingeben. Alle Eingaben bleiben im Browser des jeweiligen Geräts. Es werden keine Daten an einen Server geschickt.</div>
+<a class="card" href="stv.html" style="display:block;text-decoration:none;color:inherit;border-left:0">
+  <h2>Zugang Stellvertretung</h2><p class="sub">Einsätze erfassen, QR-Code zeigen, Quittung scannen, Abrechnung senden.</p></a>
+<a class="card" href="leitung.html" style="display:block;text-decoration:none;color:inherit">
+  <h2>Zugang Leitung</h2><p class="sub">Leitungsmodus mit Stamm-PIN und Ferien-PIN: visieren, Quittung zeigen, Visa exportieren.</p></a>
+<a class="card" href="admin.html" style="display:block;text-decoration:none;color:inherit">
+  <h2>Zugang Administration</h2><p class="sub">Standort-Schlüssel ausgeben, Dateien abgleichen, Abweichungen klären, Excel-Export.</p></a>
+<div class="card"><h2>So läuft der Test</h2>
+<ol style="margin-left:20px;font-size:15.5px;line-height:1.6">
+<li><b>Administration</b> (am PC): «Standorte und Schlüssel» → zuerst «Neues Schlüsselpaar erzeugen», dann je Test-Betreuung «Schlüssel erzeugen». Der Einrichtungs-QR-Code erscheint.</li>
+<li><b>Leitung</b> (zweites Handy): Leitungsseite öffnen, Einrichtungs-QR-Code vom PC scannen, Stamm-PIN festlegen.</li>
+<li><b>Stellvertretung</b> (eigenes Handy): Profil anlegen, Einsatz in Test-Betreuung 1 erfassen, QR-Code zeigen.</li>
+<li><b>Leitung</b> scannt, prüft, visiert. <b>Stellvertretung</b> scannt die Quittung.</li>
+<li><b>Stellvertretung</b> sendet die Abrechnung. <b>Variante 1:</b> Die Leitung exportiert zusätzlich ihre Visa. <b>Variante 2:</b> Nur die Datei der Stellvertretung; die gescannte Quittung belegt das Visum.</li>
+<li>Die <b>Administration</b> lädt die Dateien und sieht bei jedem Einsatz den Nachweis: «Leitungs-Datei», «nur Quittung» oder «Quittung + Leitungs-Datei».</li>
+</ol>
+<p class="note">Mit nur einem Gerät: Seiten in zwei Browser-Tabs öffnen und statt zu scannen «Code eintippen» bzw. «Einrichtungs-Code einfügen» nutzen.</p></div>
+<p class="note center" style="margin-top:16px">Testversion 1 · 2.12.2026</p>
+<button class="danger" id="rs">Alle Daten auf diesem Gerät löschen</button>
+</div>
+<script src="index.js?v=13"></script></body></html>
