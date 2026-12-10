@@ -1,4 +1,4 @@
-const KEY = 'stvT_stv_data_v1';
+const KEY = 'stv_data_v1';
 let D = store(KEY, { profil: null, eintraege: [], verlauf: [] });
 const persist = () => save(KEY, D);
 askPersist();
@@ -11,7 +11,7 @@ const eLine = e => `${esc(standortName(e.standortNr))} · ${esc(e.funktion)} · 
 /* ---------- Profil ---------- */
 function viewSetup() {
   const p = D.profil || {};
-  app.innerHTML = `${D.profil ? '<button class="back" id="b0">‹ Zurück</button>' : ''}
+  app.innerHTML = `${D.profil ? '<button class="back" id="b0">‹ Zurück</button>' : '<a class="back" href="index.html">‹ Startseite</a>'}
   <header class="top"><h1>${D.profil ? 'Profil ändern' : 'Willkommen'}</h1><span class="role">Stellvertretung</span></header>
   ${!standalone() ? `<div class="info"><b>Zuerst:</b> Füge diese Seite zum Home-Bildschirm hinzu (iPhone: Teilen-Symbol → «Zum Home-Bildschirm»; Android: Menü ⋮ → «Zum Startbildschirm hinzufügen») und öffne sie dann von dort. Nur so bleiben deine Einträge sicher gespeichert.</div>` : ''}
   <div class="card">
@@ -40,7 +40,7 @@ function viewHome() {
   sortE();
   const offen = D.eintraege.filter(e => e.status !== 'visiert').length;
   const std = D.eintraege.reduce((s, e) => s + hours(e.von, e.bis), 0);
-  app.innerHTML = `
+  app.innerHTML = `<a class="back" href="index.html">‹ Startseite</a>
   <header class="top"><div><h1>Mein Sammelblatt</h1><div class="sub">${esc(D.profil.name)} · ${esc(D.profil.persNr)}</div></div><span class="role">Stellvertretung</span></header>
   <div class="card">
     ${D.eintraege.length ? `<div class="list">${D.eintraege.map(e => `
