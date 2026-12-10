@@ -1,5 +1,5 @@
-const KEY = 'adm_data_v1';
-let D = store(KEY, { keys: {}, visa: {}, abgerechnet: {}, dateien: [] });
+// Daten kommen entschlüsselt aus zugang.js (Zugangscode); gespeichert wird nur verschlüsselt.
+let D = window.__ADM_D || { keys: {}, visa: {}, abgerechnet: {}, dateien: [] };
 D.stamm = D.stamm || { personen: {}, datei: '', am: '' };
 // Private Schlüssel zum Öffnen der verschlüsselten StV-Dateien. Ältere bleiben, damit alte Dateien lesbar bleiben.
 D.stvKeys = D.stvKeys || [];
@@ -17,7 +17,8 @@ async function decryptStv(d) {
     return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(d.iv) }, aes, unb64(d.daten))));
   } catch (e) { throw new Error('Die Datei lässt sich nicht öffnen: Sie wurde verändert oder ist beschädigt.'); }
 }
-const persist = () => save(KEY, D);
+const persist = () => window.__ADM_SAVE ? window.__ADM_SAVE(D) : false;
+window.__ADM_CUR = () => D;
 askPersist();
 const app = $('#app');
 let TAB = 'pruefung', ROWS = [], LOADMSG = [];
@@ -26,11 +27,12 @@ const findKey = (nr, id) => (D.keys[nr] || []).find(k => k.keyId === id);
 const STAT = { ok: ['b-ok', '✓ stimmt'], pruefen: ['b-warn', '⚠ prüfen'], stvmod: ['b-err', '✗ StV-Datei verändert'], diff: ['b-warn', '⚠ Abweichung'], none: ['b-err', '✗ kein Visum'], storno: ['b-err', '✗ Visum storniert'], manip: ['b-err', '✗ Visum ungültig'], dup: ['b-gray', '⧉ schon abgerechnet'], manuell: ['b-acc', '✓ manuell anerkannt'] };
 
 function render() {
-  app.innerHTML = `<a class="back" href="index.html">‹ Startseite</a><header class="top"><div><h1>Prüfung Stellvertretung</h1><div class="sub">Administration · alle Daten bleiben in diesem Browser</div></div><span class="role">Administration</span></header>
-  <div class="tabs">${[['pruefung', 'Prüfung'], ['archiv', 'Visa-Archiv'], ['stamm', 'Stammdaten'], ['standorte', 'Standorte und Schlüssel'], ['sicherung', 'Sicherung']].map(([k, t]) => `<button class="${TAB === k ? 'on' : ''}" data-t="${k}">${t}</button>`).join('')}</div>
+  app.innerHTML = `<header class="top"><div><h1>Prüfung Stellvertretung</h1><div class="sub">Administration · alle Daten bleiben verschlüsselt in diesem Browser</div></div><div style="display:flex;gap:8px;align-items:center"><span class="role">Administration</span><button class="small" id="lock" title="Administration sperren">Sperren</button></div></header>
+  <div class="tabs">${[['pruefung', 'Prüfung'], ['archiv', 'Visa-Archiv'], ['stamm', 'Stammdaten'], ['standorte', 'Standorte und Schlüssel'], ['zugaenge', 'Zugänge'], ['sicherung', 'Sicherung']].map(([k, t]) => `<button class="${TAB === k ? 'on' : ''}" data-t="${k}">${t}</button>`).join('')}</div>
   <div id="tab"></div>`;
   $$('.tabs button').forEach(b => b.onclick = () => { TAB = b.dataset.t; render(); });
-  ({ pruefung: tabPruefung, archiv: tabArchiv, stamm: tabStamm, standorte: tabStandorte, sicherung: tabSicherung })[TAB]($('#tab'));
+  $('#lock').onclick = () => window.admSperren && window.admSperren();
+  ({ pruefung: tabPruefung, archiv: tabArchiv, stamm: tabStamm, standorte: tabStandorte, zugaenge: tabZugaenge, sicherung: tabSicherung })[TAB]($('#tab'));
 }
 
 /* ---------- Standorte und Schlüssel ---------- */
@@ -499,13 +501,37 @@ function cleanBackup(d) {
   for (const s of Object.values(d.stornos || {})) if (s && (s.code === '' || (RX.b32.test(s.code) && s.code.length === 16)) && /^[0-9A-Z]{6}$/.test(s.sig)) stornos[s.sig] = { code: s.code, sig: s.sig, am: RX.stamp.test(s.am) ? s.am : '', erledigt: s.erledigt === true };
   return { modus: d.modus === 'beide' ? 'beide' : 'stv', keys, visa, abgerechnet, dateien, stamm: cleanStamm(d.stamm), stvKeys, stornos };
 }
+/* ---------- Zugänge: Links für die Geräte ---------- */
+function tabZugaenge(el) {
+  const url = f => new URL(f, location.href).href.split('#')[0].split('?')[0];
+  const L = [
+    ['stv', 'Stellvertretung', 'stv.html', 'Für das eigene Handy der Stellvertretung. Link per Mail oder Messenger schicken oder den QR-Code scannen lassen.'],
+    ['leitung', 'Leitung (Betreuungshandy)', 'leitung.html', 'Auf dem Betreuungshandy öffnen, zum Home-Bildschirm hinzufügen und danach den Einrichtungs-QR-Code der Betreuung scannen (Tab «Standorte und Schlüssel»).'],
+    ['admin', 'Administration', 'admin.html', 'Nur für den Büro-PC. Geschützt mit dem Zugangscode.']];
+  el.innerHTML = `<div class="card"><h2>Links für die Geräte</h2>
+  <p class="sub" style="margin-bottom:12px">Ein Gerät merkt sich den ersten Zugang, der darauf geöffnet wird, und öffnet danach nur noch diesen. Die Startseite leitet direkt dorthin weiter.</p>
+  ${L.map(([k, t, f, d]) => `<div class="srow"><div style="min-width:0"><b>${t}</b><div class="sub">${esc(d)}</div><div class="mono" style="font-size:13px;word-break:break-all;margin-top:4px">${esc(url(f))}</div></div>
+    <div class="btngroup" style="margin-top:0"><button class="small" data-cp="${k}">Link kopieren</button>${k !== 'admin' ? `<button class="small" data-qrl="${k}">QR-Code</button>` : ''}</div></div>`).join('')}
+  <p class="note">Tipp: Nach dem Öffnen im Browser «Zum Home-Bildschirm» wählen. Dann startet das Symbol direkt im richtigen Zugang.</p>
+  <p class="note">Testphase: Ein falsch eingerichtetes Gerät lässt sich mit dem Wechselcode umstellen, ohne dass Daten verloren gehen.</p></div>`;
+  const by = k => L.find(x => x[0] === k);
+  $$('[data-cp]', el).forEach(b => b.onclick = () => copyText(url(by(b.dataset.cp)[2])));
+  $$('[data-qrl]', el).forEach(b => b.onclick = () => { const [, t, f] = by(b.dataset.qrl), u = url(f);
+    sheet(`<h2>Zugang ${esc(t)}</h2><div class="card center"><div class="sub">Mit der Kamera des Handys scannen</div><div class="qrbox">${qrSVG(u)}</div><div class="mono" style="font-size:13px;word-break:break-all">${esc(u)}</div></div><button class="cl">Schliessen</button>`,
+      (s, close) => { $('.cl', s).onclick = close; }); });
+}
+
 function tabSicherung(el) {
   el.innerHTML = `<div class="card"><h2>Sicherung</h2>
   <p>Die Prüfdatei speichert Schlüssel, Visa-Archiv und Abrechnungen nur in diesem Browser. Speichere regelmässig eine Sicherung, zum Beispiel nach jeder Abrechnung, und lege sie auf einem geschützten Laufwerk ab.</p>
   <div class="info" style="margin-top:12px">Die Sicherung enthält die Standort-Schlüssel und den Schlüssel zum Öffnen der StV-Dateien. Bitte wie ein Passwort behandeln.</div>
   <button class="pri" id="sv">Sicherung speichern</button>
   <label class="btn">Sicherung laden<input type="file" id="ld" accept=".json" hidden></label>
-  <button class="danger" id="rs">Alles löschen (nur für Tests)</button></div>`;
+  <button class="danger" id="rs">Alles löschen (nur für Tests)</button></div>
+  <div class="card"><h2>Zugangscode</h2><p class="sub">Die Administration sperrt sich nach 15 Minuten ohne Eingabe. Der Code lässt sich hier ändern.</p>
+  <div class="btngroup"><button class="small" id="cc">Zugangscode ändern</button><button class="small" id="lk2">Jetzt sperren</button></div></div>`;
+  $('#cc', el).onclick = () => window.admCodeAendern && window.admCodeAendern();
+  $('#lk2', el).onclick = () => window.admSperren && window.admSperren();
   $('#sv', el).onclick = () => shareOrDownload('admin_sicherung_' + todayISO() + '.json', { typ: 'admin-sicherung', version: 1, gespeichertAm: nowLocalISO(), ...D });
   $('#ld', el).onchange = async ev => { try { const d = await readJSONFile(ev.target.files[0]); if (d.typ !== 'admin-sicherung') throw new Error('Das ist keine Admin-Sicherung.'); if (!confirm('Sicherung laden? Der aktuelle Stand in diesem Browser wird ersetzt.')) return; D = cleanBackup(d); persist(); evalAll(); toast('Sicherung geladen'); render(); } catch (e) { alert(e.message); } };
   $('#rs', el).onclick = () => { if (confirm('Wirklich alles löschen? Schlüssel, Archiv und Abrechnungen gehen verloren.') && confirm('Ganz sicher?')) { D = { keys: {}, visa: {}, abgerechnet: {}, dateien: [], stamm: { personen: {}, datei: '', am: '' }, stvKeys: [], stornos: {} }; ROWS = []; LOADMSG = []; persist(); render(); } };

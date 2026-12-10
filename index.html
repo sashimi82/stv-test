@@ -1,8 +1,15 @@
 <!DOCTYPE html>
 <html lang="de-CH"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>StV-Erfassung · Testphase</title><link rel="icon" href="data:,"><link rel="stylesheet" href="shared.css?v=17"></head>
-<body><div class="wrap">
+<title>StV-Erfassung · Testphase</title><link rel="icon" href="data:,"><link rel="stylesheet" href="shared.css?v=18"></head>
+<body><div class="wrap" id="hinweis" hidden>
+<header class="top"><div><h1>StV-Erfassung · Testphase</h1><div class="sub">Schulergänzende Betreuung</div></div></header>
+<div class="card"><p>Bitte den Link verwenden, den du für deinen Zugang erhalten hast (Stellvertretung, Leitung oder Administration).</p></div>
+<p class="note center" style="margin-top:16px">Testversion 6 · 10.12.2026</p>
+<button class="small" id="tg" style="display:block;margin:10px auto 0;border:none;background:none;color:var(--tx2)">Testgerät freischalten (Wechselcode)</button>
+</div>
+<div class="wrap" id="voll" hidden>
 <header class="top"><div><h1>StV-Erfassung · Testphase</h1><div class="sub">Schulergänzende Betreuung · Stellvertretungseinsätze digital visieren</div></div></header>
+<div class="ok-box">Dieses Gerät ist als <b>Testgerät</b> freigeschaltet: Alle drei Zugänge sind erlaubt.</div>
 <div class="info">Testversion für die Testphase im Büro. Bitte keine echten Personaldaten eingeben. Alle Eingaben bleiben im Browser des jeweiligen Geräts. Es werden keine Daten an einen Server geschickt.</div>
 <a class="card" href="stv.html" style="display:block;text-decoration:none;color:inherit;border-left:0">
   <h2>Zugang Stellvertretung</h2><p class="sub">Einsätze erfassen, QR-Code zeigen, Quittung scannen, Abrechnung senden.</p></a>
@@ -20,7 +27,7 @@
 <li>Die <b>Administration</b> lädt die Dateien und sieht bei jedem Einsatz den Nachweis: «Leitungs-Datei», «nur Quittung», «Kurzquittung (eingetippt)» oder «Quittung + Leitungs-Datei».</li>
 </ol>
 <p class="note">Mit nur einem Gerät: Seiten in zwei Browser-Tabs öffnen und statt zu scannen «Code eintippen» bzw. «Einrichtungs-Code einfügen» nutzen.</p></div>
-<p class="note center" style="margin-top:16px">Testversion 5 · 10.12.2026</p>
+<p class="note center" style="margin-top:16px">Testversion 6 · 10.12.2026</p>
 <button class="danger" id="rs">Alle Daten auf diesem Gerät löschen</button>
 </div>
-<script src="index.js?v=17"></script></body></html>
+<script src="zugang.js?v=18" data-rolle="index"></script></body></html>

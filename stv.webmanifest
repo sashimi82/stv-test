@@ -1,0 +1,10 @@
+{
+ "name": "StV-Erfassung (Test)",
+ "short_name": "StV-Erfassung",
+ "start_url": "stv.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#534AB7",
+ "lang": "de-CH"
+}

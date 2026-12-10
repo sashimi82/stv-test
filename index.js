@@ -1,1 +1,0 @@
-document.getElementById('rs').onclick=()=>{if(confirm('Alle Daten (Stellvertretung, Leitung, Administration) auf diesem Gerät löschen?')){['stv_data_v1','lei_data_v1','adm_data_v1'].forEach(k=>localStorage.removeItem(k));alert('Zurückgesetzt.');}};

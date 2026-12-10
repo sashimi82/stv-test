@@ -174,7 +174,7 @@ function qrSVG(text) {
 /* ---------- QR-Code scannen (Kamera) ---------- */
 let _jsqrPromise = null; // QR-Leser fürs iPhone (lokale Kopie, kein Internet)
 const loadJsQR = () => window.jsQR ? Promise.resolve() : _jsqrPromise ||= new Promise((res, rej) => {
-  const s = document.createElement('script'); s.src = 'jsQR.js?v=17'; s.onload = res;
+  const s = document.createElement('script'); s.src = 'jsQR.js?v=18'; s.onload = res;
   s.onerror = () => { _jsqrPromise = null; rej(new Error('QR-Leser konnte nicht geladen werden')); }; document.head.appendChild(s);
 });
 async function makeDetector() {

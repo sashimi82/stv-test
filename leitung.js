@@ -1,4 +1,4 @@
-const KEY = 'lei_data_v1';
+const KEY = 'stvT_lei_data_v1';
 let D = store(KEY, { setup: null, salt: null, stammHash: null, ferien: null, visa: [], letzterExport: null, versuche: { n: 0, sperreBis: 0 } });
 const persist = () => save(KEY, D);
 askPersist();
@@ -6,7 +6,7 @@ const app = $('#app');
 let ROLE = null, lastName = '', idleT = null;
 const isStamm = () => ROLE === 'stamm';
 const sName = () => standortName(D.setup.standortNr);
-const head = (t, back) => `${back ? '<button class="back" id="b0">‹ Zurück</button>' : '<a class="back" href="index.html">‹ Startseite</a>'}<header class="top"><div><h1>${t}</h1><div class="sub">${esc(sName())}</div></div><span class="role">${ROLE === 'ferien' ? 'Ferien-PIN' : 'Leitungsmodus'}</span></header>`;
+const head = (t, back) => `${back ? '<button class="back" id="b0">‹ Zurück</button>' : ''}<header class="top"><div><h1>${t}</h1><div class="sub">${esc(sName())}</div></div><span class="role">${ROLE === 'ferien' ? 'Ferien-PIN' : 'Leitungsmodus'}</span></header>`;
 const pinHash = pin => sha256Hex(D.salt + '|' + pin);
 function bumpIdle() { clearTimeout(idleT); if (ROLE) idleT = setTimeout(() => { ROLE = null; toast('Automatisch gesperrt'); viewLock(); }, 5 * 60 * 1000); }
 ['click', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, bumpIdle, { passive: true }));
@@ -25,7 +25,7 @@ function pinPad(el, len, onDone) {
 
 /* ---------- Einrichtung ---------- */
 function viewSetup(neu) {
-  app.innerHTML = `${neu ? '<button class="back" id="b0">‹ Zurück</button>' : '<a class="back" href="index.html">‹ Startseite</a>'}<header class="top"><h1>Betreuungshandy einrichten</h1><span class="role">Leitungsmodus</span></header>
+  app.innerHTML = `${neu ? '<button class="back" id="b0">‹ Zurück</button>' : ''}<header class="top"><h1>Betreuungshandy einrichten</h1><span class="role">Leitungsmodus</span></header>
   ${!window.navigator.standalone && !matchMedia('(display-mode: standalone)').matches ? '<div class="info"><b>Zuerst:</b> Diese Seite zum Home-Bildschirm hinzufügen und von dort öffnen. Erst dann einrichten: Nur so bleiben die Visa sicher gespeichert.</div>' : ''}
   <div class="card"><p>Die Administration gibt für jede Betreuung einen <b>Einrichtungs-QR-Code</b> mit dem Standort-Schlüssel ab.</p>
     <button class="pri" id="sc">Einrichtungs-QR-Code scannen</button>
@@ -67,7 +67,7 @@ function viewNewPin(change) {
 /* ---------- Sperrbildschirm ---------- */
 function viewLock() {
   ROLE = null;
-  app.innerHTML = `<a class="back" href="index.html">‹ Startseite</a><header class="top"><div><h1>Leitungsmodus</h1><div class="sub">${esc(sName())}</div></div><span class="role">gesperrt</span></header>
+  app.innerHTML = `<header class="top"><div><h1>Leitungsmodus</h1><div class="sub">${esc(sName())}</div></div><span class="role">gesperrt</span></header>
   <div class="card center"><p>PIN eingeben</p><div id="pp"></div><div class="err" id="err"></div></div>
   <p class="note center">Stamm-PIN für das Leitungsteam oder Ferien-PIN während der Ferienbetreuung.</p>`;
   pinPad($('#pp'), 4, async pin => {
