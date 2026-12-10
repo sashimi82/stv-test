@@ -20,7 +20,7 @@ const CONFIG = {
   maxStundenTag: 12,                        // Admin: Hinweis, wenn eine Person an einem Tag mehr arbeitet
   // Öffentlicher Schlüssel der Administration: damit verschlüsselt die StV-App ihre Abrechnungsdatei.
   // Im Admin unter «Standorte und Schlüssel» ein Schlüsselpaar erzeugen und den öffentlichen Teil hier eintragen.
-  stvSchluessel: null,
+  stvSchluessel: {"kid":"51464ebe","jwk":{"kty":"RSA","n":"5zAIyrvewDOO7Wl5naBJPJ67oSf0t6Wb6CaDpiYEPYzMquwiSnEnfX3xZcETLGSbYQ2zYnl2WGwLKEbkwWiauLhoFM4xxf_G2jL8bnbo4ACmH8ydxmuDK8NeDnv9tKKPkQLM1k4SnTTufQbHKkbwOkFsFuRC0-J3TdQ-zjKDlJ8B5lnCa3BIs0IcKBXwH_aPp96v3oKL0JEdG0BVjP8AM9bJwdioFytDpD3UC1U1wJhLz3xod5JcobYpQxRLURhrsgA_1PGD-15meq4SqEQDzL_y6KFGvBbxS8y7Uin5tEZ8_GMn-Xf3jMto9HXQdF0S_hpPh0hRLCdhRZ4cJPAaBQ","e":"AQAB"}},
 };
 
 /* ---------- kleine Helfer ---------- */
@@ -174,7 +174,7 @@ function qrSVG(text) {
 /* ---------- QR-Code scannen (Kamera) ---------- */
 let _jsqrPromise = null; // QR-Leser fürs iPhone (lokale Kopie, kein Internet)
 const loadJsQR = () => window.jsQR ? Promise.resolve() : _jsqrPromise ||= new Promise((res, rej) => {
-  const s = document.createElement('script'); s.src = 'jsQR.js?v=15'; s.onload = res;
+  const s = document.createElement('script'); s.src = 'jsQR.js?v=16'; s.onload = res;
   s.onerror = () => { _jsqrPromise = null; rej(new Error('QR-Leser konnte nicht geladen werden')); }; document.head.appendChild(s);
 });
 async function makeDetector() {
