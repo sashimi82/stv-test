@@ -5,6 +5,8 @@ D.stamm = D.stamm || { personen: {}, datei: '', am: '' };
 D.stvKeys = D.stvKeys || [];
 // Storno-Codes der Leitung (Variante 2): wirken, sobald das passende Visum im Archiv ist.
 D.stornos = D.stornos || {};
+// Abgleich: 'stv' = nur StV-Datei (Visum aus der Quittung zählt), 'beide' = jedes Visum muss in einer Leitungs-Datei vorliegen
+D.modus = D.modus === 'beide' ? 'beide' : 'stv';
 async function decryptStv(d) {
   const k = D.stvKeys.find(x => x.kid === d.kid);
   if (!k) throw new Error('Für diese Datei fehlt der passende Schlüssel (' + String(d.kid).slice(0, 8) + ').');
@@ -127,7 +129,7 @@ async function addVisum(v, nachweis, quelle, jetzt, zeit, fremd) {
   // Dasselbe gültige Visum aus beiden Quellen: als «beide» vermerken.
   if (alt && gueltig && alt.gueltig && alt.sig === v.sig) { if ((alt.nachweis || 'leitung') !== nachweis) alt.nachweis = 'beide'; }
   // Ein gültiges Visum wird nie durch ein ungültiges ersetzt; ein Storno zählt nur mit gültiger Signatur.
-  else if (!alt || (gueltig && (!alt.gueltig || (v.stornoAm || '') > (alt.stornoAm || '')))) D.visa[id] = neuV;
+  else if (!alt || (gueltig && (!alt.gueltig || (v.stornoAm || '') > (alt.stornoAm || '')))) { if (alt && !alt.gueltig && gueltig) D.visa[id + '|x' + alt.sig] = alt; D.visa[id] = neuV; }  // ungültige Quittung bleibt als Hinweis erhalten
   else if (!gueltig && alt.gueltig) D.visa[id + '|x' + v.sig] = neuV;
   return { neu: !alt, gueltig };
 }
@@ -221,9 +223,11 @@ function evaluate(r) {
   const all = Object.values(D.visa);
   const same = all.filter(v => v.code === e.code);
   const stornoCode = Object.values(D.stornos).some(s => s.code === e.code);
+  // Variante «StV- und Leitungs-Datei»: Visa, die nur aus der Quittung stammen, zählen nicht
+  const zaehlt = D.modus === 'beide' ? same.filter(v => (v.nachweis || 'leitung') !== 'quittung') : same;
   // Eingetippte Kurzquittung (4 Zeichen, an den Code gebunden) gilt als Beleg, wenn sonst kein Visum zu diesem Code vorliegt.
-  const kurz = !same.length && e.qKey && !stornoCode ? { ...unpackEntry(e.code), code: e.code, keyId: e.qKey, tag: e.quittung.tag, visiertVon: (e.quittung.name || '?') + ' (laut Quittung)', visiertAm: '', pinTyp: '', nachweis: 'kurz' } : null;
-  const ok = same.find(v => v.gueltig && !v.storniert) || kurz;
+  const kurz = D.modus === 'stv' && !same.length && e.qKey && !stornoCode ? { ...unpackEntry(e.code), code: e.code, keyId: e.qKey, tag: e.quittung.tag, visiertVon: (e.quittung.name || '?') + ' (laut Quittung)', visiertAm: '', pinTyp: '', nachweis: 'kurz' } : null;
+  const ok = zaehlt.find(v => v.gueltig && !v.storniert) || kurz;
   if (ok) {
     r.status = 'ok'; r.v = ok; r.sel = true;
     const c = unpackEntry(e.code);
@@ -258,9 +262,9 @@ function evaluate(r) {
     r.hinweise.push('Nachweis: ' + NACHWEIS[ok.nachweis || 'leitung']);
     return;
   }
-  if (same.some(v => !v.gueltig)) { r.status = 'manip'; r.hinweise.push(same.find(v => !v.gueltig).grund); r.sel = false; return; }
-  if (same.some(v => v.storniert) || (!same.length && stornoCode)) { r.status = 'storno'; r.sel = false; if (stornoCode) r.hinweise.push('storniert per Storno-Code der Leitung'); return; }
-  const cand = all.find(v => v.gueltig && !v.storniert && v.persNr === r.persNr && v.datum === e.datum && v.standortNr === e.standortNr);
+  if (zaehlt.some(v => !v.gueltig)) { r.status = 'manip'; r.hinweise.push(zaehlt.find(v => !v.gueltig).grund); r.sel = false; return; }
+  if (zaehlt.some(v => v.storniert) || (!same.length && stornoCode)) { r.status = 'storno'; r.sel = false; if (stornoCode) r.hinweise.push('storniert per Storno-Code der Leitung'); return; }
+  const cand = all.find(v => v.gueltig && !v.storniert && (D.modus === 'stv' || (v.nachweis || 'leitung') !== 'quittung') && v.persNr === r.persNr && v.datum === e.datum && v.standortNr === e.standortNr);
   if (cand) {
     r.status = 'diff'; r.v = cand; r.sel = false;
     if (cand.von !== e.vonM || cand.bis !== e.bisM) r.diffs.push(['Zeit', e.von + '–' + e.bis, minToHHMM(cand.von) + '–' + minToHHMM(cand.bis)]);
@@ -270,6 +274,8 @@ function evaluate(r) {
     return;
   }
   r.status = 'none'; r.sel = false;
+  if (D.modus === 'beide' && same.some(v => v.gueltig && !v.storniert)) { r.hinweise.push('Leitungs-Datei von ' + standortName(e.standortNr) + ' fehlt: Das Visum ist nur über die Quittung belegt (zählt in der Variante «nur StV-Datei»)'); return; }
+  if (D.modus === 'beide' && same.some(v => !v.gueltig)) { r.hinweise.push('Leitungs-Datei fehlt, und die Quittung in der StV-Datei wurde verändert'); return; }
   if (e.qKey) r.hinweise.push('Leitungs-Datei fehlt, aber die Quittung ist echt (Schlüssel Nr. ' + e.qKey + '): Visum belegt');
   else { r.hinweise.push('Leitungs-Datei von ' + standortName(e.standortNr) + ' fehlt oder Einsatz nicht visiert'); if (e.quittung && e.qPruefbar) r.hinweise.push('Quittung auf dem Handy ist nicht gültig'); }
 }
@@ -332,6 +338,8 @@ function tabPruefung(el) {
   const sel = ROWS.filter(r => r.sel), selStd = sel.reduce((s, r) => s + hours(hhmmToMin(final(r).von), hhmmToMin(final(r).bis)), 0);
   const cnt = s => ROWS.filter(r => r.status === s).length;
   el.innerHTML = `
+  <div class="modus"><span class="sub">Abgleich:</span><div class="seg"><button data-m="beide" class="${D.modus === 'beide' ? 'on' : ''}">StV- und Leitungs-Datei</button><button data-m="stv" class="${D.modus === 'stv' ? 'on' : ''}">nur StV-Datei</button></div>
+  <span class="sub">${D.modus === 'stv' ? 'Das Visum steckt signiert in der Quittung der StV-Datei. Leitungs-Dateien sind freiwillig (z. B. für Stornos).' : 'Jedes Visum muss in einer Leitungs-Datei vorliegen. Visa nur aus der Quittung zählen nicht.'}</span></div>
   <label class="drop" id="drop">Dateien hierher ziehen oder <u>auswählen</u><br><span style="font-size:14px">StV-Dateien (stv_…json) und Leitungs-Dateien (visa_…json), beliebig gemischt</span><input type="file" id="fi" multiple accept=".json,application/json" hidden></label>
   ${LOADMSG.map(([c, m]) => `<div style="margin-top:10px"><span class="bd wrap ${c}">${esc(m)}</span></div>`).join('')}
   ${ROWS.length ? `<div class="card" style="margin-top:14px">
@@ -356,6 +364,7 @@ function tabPruefung(el) {
   drop.ondragleave = () => drop.style.opacity = 1;
   drop.ondrop = e => { e.preventDefault(); drop.style.opacity = 1; loadFiles([...e.dataTransfer.files]); };
   stornoEvents(el);
+  $$('.modus [data-m]', el).forEach(b => b.onclick = () => { D.modus = b.dataset.m; persist(); evalAll(); render(); });
   if (!ROWS.length) return;
   $$('[data-s]', el).forEach(c => c.onchange = () => { ROWS[+c.dataset.s].sel = c.checked; render(); });
   $$('[data-d]', el).forEach(b => b.onclick = () => details(ROWS[+b.dataset.d]));
@@ -488,7 +497,7 @@ function cleanBackup(d) {
   const stvKeys = (Array.isArray(d.stvKeys) ? d.stvKeys : []).filter(k => k && /^[0-9a-f]{8}$/.test(k.kid) && k.jwk && typeof k.jwk.d === 'string' && !k.demo).map(k => ({ kid: k.kid, jwk: k.jwk, erstellt: RX.stamp.test(k.erstellt) ? k.erstellt : '' }));
   const stornos = {};
   for (const s of Object.values(d.stornos || {})) if (s && (s.code === '' || (RX.b32.test(s.code) && s.code.length === 16)) && /^[0-9A-Z]{6}$/.test(s.sig)) stornos[s.sig] = { code: s.code, sig: s.sig, am: RX.stamp.test(s.am) ? s.am : '', erledigt: s.erledigt === true };
-  return { keys, visa, abgerechnet, dateien, stamm: cleanStamm(d.stamm), stvKeys, stornos };
+  return { modus: d.modus === 'beide' ? 'beide' : 'stv', keys, visa, abgerechnet, dateien, stamm: cleanStamm(d.stamm), stvKeys, stornos };
 }
 function tabSicherung(el) {
   el.innerHTML = `<div class="card"><h2>Sicherung</h2>
